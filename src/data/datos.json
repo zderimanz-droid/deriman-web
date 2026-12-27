@@ -1,0 +1,132 @@
+{
+  "profile": {
+    "fullName": "Deriman Santos Santana",
+    "category": "Sub-23",
+    "primaryEvent": "3000 m obstáculos",
+    "nationality": "España",
+    "hometown": "Las Palmas de Gran Canaria",
+    "trainingBase": "Valencia",
+    "club": "Tenerife CajaCanarias",
+    "officialDistinction": "Deportista canario de alto rendimiento con calificación oficial",
+    "studies": "Ingeniería Informática",
+    "contactEmail": "zderimanz@gmail.com",
+    "socials": [
+      {
+        "platform": "instagram",
+        "handle": "@deriman.snt",
+        "url": "https://www.instagram.com/deriman.snt"
+      },
+      {
+        "platform": "tiktok",
+        "handle": "@deriman.snt",
+        "url": "https://www.tiktok.com/@deriman.snt"
+      }
+    ]
+  },
+  "raceResults": [
+    {
+      "id": "3000m-pc-anoeta-2026-12-26",
+      "event": "3000 m pista corta",
+      "distanceMeters": 3000,
+      "timeDisplay": "8:22.07",
+      "timeSeconds": 502.07,
+      "date": "2026-12-26",
+      "dateDisplay": "26/12/2026",
+      "year": 2026,
+      "venue": "Velódromo de Anoeta",
+      "city": "San Sebastián",
+      "environment": "short-track",
+      "isPersonalBest": true,
+      "featuredOnHome": true,
+      "previousMarkDisplay": "8:38",
+      "improvementSeconds": -15.93,
+      "highlights": [
+        "MMP",
+        "Mejora de -15.93 s sobre 8:38"
+      ]
+    },
+    {
+      "id": "3000m-obstaculos-pb",
+      "event": "3000 m obstáculos",
+      "distanceMeters": 3000,
+      "timeDisplay": "8:58",
+      "timeSeconds": 538,
+      "environment": "outdoor",
+      "isPersonalBest": true,
+      "featuredOnHome": true,
+      "highlights": [
+        "Récord de Canarias",
+        "Mínima europea sub-20 en su día"
+      ]
+    },
+    {
+      "id": "5000m-pb",
+      "event": "5000 m",
+      "distanceMeters": 5000,
+      "timeDisplay": "14:58",
+      "timeSeconds": 898,
+      "environment": "outdoor",
+      "isPersonalBest": true,
+      "featuredOnHome": true,
+      "highlights": []
+    },
+    {
+      "id": "cto-espana-sub23-2026",
+      "event": "Campeonato de España sub-23",
+      "position": "6º",
+      "year": 2026,
+      "environment": "championship",
+      "isPersonalBest": false,
+      "featuredOnHome": false,
+      "highlights": [
+        "6º puesto en el Campeonato de España sub-23 2026"
+      ]
+    }
+  ],
+  "upcomingControls": [
+    {
+      "id": "controles-enero-2027-valencia",
+      "title": "Controles de enero 2027",
+      "windowLabel": "Enero 2027",
+      "city": "Valencia",
+      "status": "Por confirmar",
+      "notes": "Fechas y pruebas pendientes de confirmación oficial."
+    }
+  ],
+  "starWorkouts": [],
+  "brandMetrics": {
+    "source": "Instagram Insights",
+    "consultedAtDisplay": "Diciembre 2026",
+    "consultedAtIso": "2026-12",
+    "followersCount": 1085,
+    "followersApproximate": true,
+    "followersDisplay": "~1.085",
+    "audience": {
+      "primaryCountry": "España",
+      "primaryCountrySharePct": 90,
+      "topCities": [
+        "Las Palmas de Gran Canaria",
+        "Valencia"
+      ],
+      "primaryAgeRange": "18-34"
+    },
+    "contentHighlights": [
+      {
+        "id": "story-resultado",
+        "format": "story",
+        "label": "Historia de resultado",
+        "views": 835,
+        "likes": 87
+      },
+      {
+        "id": "reel-resultado-anoeta",
+        "format": "reel",
+        "label": "Reel de resultado Anoeta",
+        "views": 14106,
+        "nonFollowersSharePct": 93.9,
+        "skipRatePct": 37.5
+      }
+    ],
+    "collaborationApproach": "Propuesta abierta sin paquetes cerrados, orientada a colaboraciones a medida con marcas canarias y proyectos afines."
+  }
+}
