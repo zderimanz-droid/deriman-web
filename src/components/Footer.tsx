@@ -5,19 +5,19 @@ export function Footer() {
   const { profile } = athleteData;
 
   return (
-    <footer className="border-t border-border-line bg-bg-base">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 py-8">
+    <footer className="border-t border-border-line bg-bg-base mt-16">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 py-10">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
-            <p className="font-display text-base font-bold uppercase tracking-[0.08em] text-text-primary">
+            <p className="font-display text-lg font-extrabold uppercase tracking-[0.04em] text-text-primary">
               {profile.fullName}
             </p>
-            <p className="font-mono text-xs text-text-muted">
+            <p className="text-xs text-text-secondary">
               {profile.primaryEvent} · {profile.category} · {profile.club}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-xs text-text-muted">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-text-secondary">
             <a
               href={`mailto:${profile.contactEmail}`}
               className="hover:text-text-primary transition-colors"
@@ -30,14 +30,14 @@ export function Footer() {
                 href={social.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="uppercase tracking-[0.08em] hover:text-text-primary transition-colors"
+                className="capitalize hover:text-text-primary transition-colors"
               >
                 {social.platform} {social.handle}
               </a>
             ))}
             <Link
               href="/marcas"
-              className="uppercase tracking-[0.08em] text-text-secondary hover:text-text-primary transition-colors"
+              className="font-medium text-text-primary hover:text-track-blue transition-colors"
             >
               Media Kit
             </Link>

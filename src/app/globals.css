@@ -1,22 +1,23 @@
 @import "tailwindcss";
 
 :root {
-  --bg-base: #090b0e;
-  --bg-surface: #12161e;
-  --bg-surface-hover: #171c26;
-  --border-line: #232a36;
-  --border-strong: #323c4d;
-  --text-primary: #f4f6f8;
-  --text-secondary: #c5cdd8;
-  --text-muted: #8b95a5;
+  --bg-base: #f6f6f3;
+  --bg-surface: #ffffff;
+  --bg-subtle: #efefe9;
+  --border-line: #e6e6e1;
+  --border-strong: #d3d3cb;
+  --text-primary: #0b0d10;
+  --text-secondary: #5a606b;
+  --text-muted: #767d89;
   --track-blue: #1e5eff;
   --chrono-yellow: #f5c518;
+  --chrono-yellow-deep: #e5b300;
 }
 
 @theme inline {
   --color-bg-base: var(--bg-base);
   --color-bg-surface: var(--bg-surface);
-  --color-bg-surface-hover: var(--bg-surface-hover);
+  --color-bg-subtle: var(--bg-subtle);
   --color-border-line: var(--border-line);
   --color-border-strong: var(--border-strong);
   --color-text-primary: var(--text-primary);
@@ -24,6 +25,7 @@
   --color-text-muted: var(--text-muted);
   --color-track-blue: var(--track-blue);
   --color-chrono-yellow: var(--chrono-yellow);
+  --color-chrono-yellow-deep: var(--chrono-yellow-deep);
   --font-display: var(--font-barlow-condensed);
   --font-sans: var(--font-inter);
   --font-mono: var(--font-jetbrains-mono);
@@ -33,7 +35,7 @@ html {
   background-color: var(--bg-base);
   color: var(--text-primary);
   scroll-behavior: smooth;
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
@@ -51,16 +53,6 @@ body {
 .font-mono {
   font-family: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
   font-variant-numeric: tabular-nums;
-}
-
-section[id] {
-  scroll-margin-top: 6.5rem;
-}
-
-@media (min-width: 768px) {
-  section[id] {
-    scroll-margin-top: 4.5rem;
-  }
 }
 
 ::selection {

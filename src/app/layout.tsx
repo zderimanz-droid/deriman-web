@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Barlow_Condensed, Inter, JetBrains_Mono } from "next/font/google";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
@@ -25,13 +25,18 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+export const viewport: Viewport = {
+  themeColor: "#F6F6F3",
+  viewportFit: "cover",
+};
+
 export const metadata: Metadata = {
   title: {
     default: "Deriman Santos Santana · 3000 m obstáculos",
     template: "%s · Deriman Santos Santana",
   },
   description:
-    "Web oficial de Deriman Santos Santana, atleta sub-23 español de 3000 m obstáculos (Las Palmas de Gran Canaria, entrenando en Valencia, club Tenerife CajaCanarias). Marcas oficiales, historial, simulador de pista y media kit.",
+    "Web oficial de Deriman Santos Santana, atleta sub-23 español de 3000 m obstáculos (Las Palmas de Gran Canaria / Valencia, club Tenerife CajaCanarias). Pista 3D interactiva, marcas oficiales, entrenos y media kit.",
   keywords: [
     "Deriman Santos Santana",
     "3000 m obstáculos",
@@ -48,14 +53,14 @@ export const metadata: Metadata = {
     locale: "es_ES",
     title: "Deriman Santos Santana · Atleta sub-23 de 3000 m obstáculos",
     description:
-      "Marcas oficiales (8:22.07 en 3000 m PC · 8:58 en 3000 m obstáculos · 14:58 en 5000 m), historial deportivo, laboratorio técnico y media kit para marcas.",
+      "Pista 3D interactiva de 200 m y 400 m, marcas oficiales (8:22.07 · 8:58 · 14:58), resultados y media kit.",
     siteName: "Deriman Santos Santana",
   },
   twitter: {
     card: "summary",
     title: "Deriman Santos Santana · 3000 m obstáculos",
     description:
-      "Atleta sub-23 español de 3000 m obstáculos · Tenerife CajaCanarias. Marcas oficiales, resultados y media kit.",
+      "Atleta sub-23 español de 3000 m obstáculos · Tenerife CajaCanarias. Pista 3D interactiva, marcas y media kit.",
   },
 };
 
@@ -65,7 +70,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="es"
       className={`${barlowCondensed.variable} ${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-bg-base text-text-primary">
+      <body className="min-h-full flex flex-col bg-bg-base text-text-primary pb-24 md:pb-0">
         <Navbar />
         <div className="flex-1">{children}</div>
         <Footer />

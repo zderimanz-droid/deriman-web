@@ -3,96 +3,173 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const ANCHOR_LINKS = [
-  { href: "/#resultados", label: "Resultados" },
-  { href: "/#simulador", label: "Simulador" },
-  { href: "/#entrenos", label: "Entrenos" },
-  { href: "/#lab", label: "Lab" },
+const NAV_ITEMS = [
+  { href: "/", label: "Inicio", icon: "home" },
+  { href: "/simulador", label: "Pista 3D", icon: "track" },
+  { href: "/resultados", label: "Resultados", icon: "results" },
+  { href: "/entrenos", label: "Entrenos", icon: "workouts" },
 ] as const;
+
+type NavIconName = (typeof NAV_ITEMS)[number]["icon"];
+
+function NavIcon({ name, active }: { name: NavIconName; active: boolean }) {
+  const stroke = active ? "#1E5EFF" : "currentColor";
+
+  if (name === "home") {
+    return (
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke={stroke}
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M4 10.5L12 4l8 6.5" />
+        <path d="M6.5 9.5V20h11V9.5" />
+      </svg>
+    );
+  }
+
+  if (name === "track") {
+    return (
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke={stroke}
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <rect x="2.5" y="6" width="19" height="12" rx="6" />
+        <rect x="6" y="9.2" width="12" height="5.6" rx="2.8" />
+      </svg>
+    );
+  }
+
+  if (name === "results") {
+    return (
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke={stroke}
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="13" r="7.5" />
+        <path d="M12 9.5V13l2.5 1.8" />
+        <path d="M9.5 3h5" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={stroke}
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3 13h4l2.5-6 4 12 2.5-6H21" />
+    </svg>
+  );
+}
 
 export function Navbar() {
   const pathname = usePathname();
   const isMarcas = pathname === "/marcas";
 
   return (
-    <header className="sticky top-0 z-50 bg-bg-base border-b border-border-line">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="flex h-14 items-center justify-between gap-4">
-          <Link
-            href="/"
-            className="flex items-center gap-2.5 text-text-primary hover:text-white transition-colors"
-          >
-            <span
-              className="inline-block h-2.5 w-1 bg-track-blue"
-              aria-hidden="true"
-            />
-            <span className="font-display text-xl font-extrabold tracking-[0.06em] uppercase leading-none">
-              DERIMAN SANTOS
-            </span>
-          </Link>
+    <>
+      <header className="sticky top-0 z-40 bg-bg-base/90 backdrop-blur-md border-b border-border-line">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6">
+          <div className="flex h-15 items-center justify-between gap-4">
+            <Link
+              href="/"
+              className="font-display text-2xl font-extrabold tracking-[0.04em] uppercase text-text-primary hover:opacity-80 transition-opacity"
+            >
+              DERIMAN
+            </Link>
 
-          <nav
-            aria-label="Navegación principal"
-            className="hidden md:flex items-center gap-6"
-          >
-            {ANCHOR_LINKS.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="font-mono text-xs uppercase tracking-[0.12em] text-text-muted hover:text-text-primary transition-colors"
-              >
-                {item.label}
-              </Link>
-            ))}
-
-            <span
-              className="h-3.5 w-px bg-border-line"
-              aria-hidden="true"
-            />
+            <nav
+              aria-label="Navegación principal"
+              className="hidden md:flex items-center gap-1"
+            >
+              {NAV_ITEMS.map((item) => {
+                const active = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={`px-3.5 py-2 rounded-full text-sm font-medium transition-colors ${
+                      active
+                        ? "bg-white text-track-blue border border-border-line"
+                        : "text-text-secondary hover:text-text-primary hover:bg-bg-subtle"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
 
             <Link
               href="/marcas"
               aria-current={isMarcas ? "page" : undefined}
-              className={`font-mono text-xs uppercase tracking-[0.12em] px-2.5 py-1 border transition-colors ${
+              className={`rounded-full px-3.5 py-1.5 text-xs font-medium tracking-[0.02em] border transition-colors ${
                 isMarcas
-                  ? "border-track-blue text-text-primary bg-bg-surface"
-                  : "border-border-line text-text-muted hover:border-border-strong hover:text-text-primary"
+                  ? "bg-track-blue text-white border-track-blue"
+                  : "bg-white text-text-primary border-border-line hover:border-border-strong"
               }`}
             >
               Marcas
             </Link>
-          </nav>
-
-          <Link
-            href="/marcas"
-            aria-current={isMarcas ? "page" : undefined}
-            className={`md:hidden font-mono text-[11px] uppercase tracking-[0.12em] px-2.5 py-1 border transition-colors ${
-              isMarcas
-                ? "border-track-blue text-text-primary bg-bg-surface"
-                : "border-border-line text-text-muted hover:border-border-strong hover:text-text-primary"
-            }`}
-          >
-            Marcas
-          </Link>
+          </div>
         </div>
-      </div>
+      </header>
 
+      {/* Barra flotante inferior móvil tipo App */}
       <nav
-        aria-label="Secciones principales móvil"
-        className="md:hidden border-t border-border-line bg-bg-base"
+        aria-label="Navegación móvil"
+        className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-white/90 backdrop-blur-md border-t border-border-line shadow-[0_-4px_20px_rgba(11,13,16,0.05)] pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="mx-auto max-w-6xl grid grid-cols-4 divide-x divide-border-line">
-          {ANCHOR_LINKS.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="py-2.5 text-center font-mono text-[11px] uppercase tracking-[0.08em] text-text-muted hover:text-text-primary active:bg-bg-surface transition-colors"
-            >
-              {item.label}
-            </Link>
-          ))}
+        <div className="mx-auto max-w-md grid grid-cols-4 px-2 pt-1.5 pb-2">
+          {NAV_ITEMS.map((item) => {
+            const active = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition-colors ${
+                  active
+                    ? "text-track-blue font-semibold"
+                    : "text-text-secondary hover:text-text-primary"
+                }`}
+              >
+                <NavIcon name={item.icon} active={active} />
+                <span className="text-[11px] leading-none">{item.label}</span>
+              </Link>
+            );
+          })}
         </div>
       </nav>
-    </header>
+    </>
   );
 }
