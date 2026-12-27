@@ -24,10 +24,12 @@ export interface TrackViewport3DProps {
   userDistanceRef: React.MutableRefObject<number>;
 }
 
+const TRAIL_SEGMENTS = 36;
+
 function buildBankedTrackGeometry(
   dims: TrackDimensions,
-  segments = 220,
-  widthSegs = 6,
+  segments = 240,
+  widthSegs = 8,
 ): THREE.BufferGeometry {
   const positions: number[] = [];
   const uvs: number[] = [];
@@ -64,12 +66,92 @@ function buildBankedTrackGeometry(
   return geom;
 }
 
+/**
+ * Faldón arquitectónico limpio bajo el borde exterior del peralte (200 m) o
+ * zócalo sutil alrededor de la pista (400 m) para que el óvalo luzca sólido y acabado.
+ */
+function buildOuterSkirtGeometry(
+  dims: TrackDimensions,
+  baseY = -0.35,
+  segments = 240,
+): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const indices: number[] = [];
+
+  for (let i = 0; i <= segments; i++) {
+    const s = (i / segments) * dims.trackLength;
+    const top = sampleTrackPoint(dims, s, dims.totalWidth);
+    positions.push(top.x, top.y, top.z);
+    positions.push(top.x, baseY, top.z);
+  }
+
+  for (let i = 0; i < segments; i++) {
+    const a = i * 2;
+    const b = i * 2 + 1;
+    const c = (i + 1) * 2;
+    const d = (i + 1) * 2 + 1;
+    indices.push(a, c, b);
+    indices.push(c, d, b);
+  }
+
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geom.setIndex(indices);
+  geom.computeVertexNormals();
+  return geom;
+}
+
+/**
+ * Bordillo interior blanco reglamentario con volumen real (cuerda interior de calle 1).
+ */
+function buildInnerKerbGeometry(
+  dims: TrackDimensions,
+  kerbWidth = 0.14,
+  kerbHeight = 0.1,
+  segments = 240,
+): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const indices: number[] = [];
+
+  for (let i = 0; i <= segments; i++) {
+    const s = (i / segments) * dims.trackLength;
+    const pInner = sampleTrackPoint(dims, s, -kerbWidth);
+    const pOuter = sampleTrackPoint(dims, s, 0.02);
+
+    // 4 vértices por sección transversal: base-in, top-in, top-out, base-out
+    positions.push(pInner.x, pInner.y, pInner.z);
+    positions.push(pInner.x, pInner.y + kerbHeight, pInner.z);
+    positions.push(pOuter.x, pOuter.y + kerbHeight, pOuter.z);
+    positions.push(pOuter.x, pOuter.y, pOuter.z);
+  }
+
+  for (let i = 0; i < segments; i++) {
+    const base = i * 4;
+    const next = (i + 1) * 4;
+    // Cara interior
+    indices.push(base, base + 1, next);
+    indices.push(next, base + 1, next + 1);
+    // Cara superior
+    indices.push(base + 1, base + 2, next + 1);
+    indices.push(next + 1, base + 2, next + 2);
+    // Cara exterior
+    indices.push(base + 2, base + 3, next + 2);
+    indices.push(next + 2, base + 3, next + 3);
+  }
+
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geom.setIndex(indices);
+  geom.computeVertexNormals();
+  return geom;
+}
+
 function buildLaneStripeGeometry(
   dims: TrackDimensions,
   lateralOffset: number,
-  stripeHalfWidth = 0.035,
-  yLift = 0.025,
-  segments = 220,
+  stripeHalfWidth = 0.036,
+  yLift = 0.026,
+  segments = 240,
 ): THREE.BufferGeometry {
   const positions: number[] = [];
   const indices: number[] = [];
@@ -106,15 +188,17 @@ function buildLaneStripeGeometry(
   return geom;
 }
 
-function buildInfieldShape(dims: TrackDimensions): THREE.Shape {
+function buildOvalShape(
+  straightLength: number,
+  radius: number,
+): THREE.Shape {
   const shape = new THREE.Shape();
-  const halfS = dims.straightLength / 2;
-  const r = dims.innerRadius - 0.12;
-  shape.moveTo(-halfS, -r);
-  shape.lineTo(halfS, -r);
-  shape.absarc(halfS, 0, r, -Math.PI / 2, Math.PI / 2, false);
-  shape.lineTo(-halfS, r);
-  shape.absarc(-halfS, 0, r, Math.PI / 2, (3 * Math.PI) / 2, false);
+  const halfS = straightLength / 2;
+  shape.moveTo(-halfS, -radius);
+  shape.lineTo(halfS, -radius);
+  shape.absarc(halfS, 0, radius, -Math.PI / 2, Math.PI / 2, false);
+  shape.lineTo(-halfS, radius);
+  shape.absarc(-halfS, 0, radius, Math.PI / 2, (3 * Math.PI) / 2, false);
   return shape;
 }
 
@@ -123,16 +207,15 @@ function createBarrierMesh(width = 3.96): THREE.Group {
   const height = 0.914;
   const beamThickness = 0.127;
 
-  // Viga superior rígida a rayas blancas y negras
   const segments = 7;
   const segWidth = width / segments;
   const whiteMat = new THREE.MeshStandardMaterial({
-    color: 0xfafaf8,
-    roughness: 0.45,
+    color: 0xffffff,
+    roughness: 0.4,
   });
   const blackMat = new THREE.MeshStandardMaterial({
     color: 0x15181e,
-    roughness: 0.55,
+    roughness: 0.5,
   });
 
   for (let i = 0; i < segments; i++) {
@@ -140,16 +223,19 @@ function createBarrierMesh(width = 3.96): THREE.Group {
       new THREE.BoxGeometry(segWidth, beamThickness, beamThickness),
       i % 2 === 0 ? whiteMat : blackMat,
     );
-    box.position.set(-width / 2 + segWidth * (i + 0.5), height - beamThickness / 2, 0);
+    box.position.set(
+      -width / 2 + segWidth * (i + 0.5),
+      height - beamThickness / 2,
+      0,
+    );
     box.castShadow = true;
     group.add(box);
   }
 
-  // Patas rígidas en L de acero
   const legMat = new THREE.MeshStandardMaterial({
-    color: 0xd8dce3,
+    color: 0xe2e5ea,
     roughness: 0.35,
-    metalness: 0.3,
+    metalness: 0.25,
   });
   const legPositions = [-width * 0.38, width * 0.38];
   for (const lx of legPositions) {
@@ -168,44 +254,182 @@ function createBarrierMesh(width = 3.96): THREE.Group {
   return group;
 }
 
-function createRunnerMarker(
-  primaryColor: number,
-  ringColor: number,
+/**
+ * Baliza aerodinámica baja de telemetría con anillo luminoso y flecha direccional.
+ */
+function createTelemetryBeacon(
+  coreHex: number,
+  haloHex: number,
+  scale = 1,
 ): THREE.Group {
   const group = new THREE.Group();
 
-  // Anillo de posición pegado a la pista
-  const ring = new THREE.Mesh(
-    new THREE.RingGeometry(0.55, 0.95, 28),
+  // Halo luminoso exterior pegado al tartán
+  const outerRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.68 * scale, 1.08 * scale, 32),
     new THREE.MeshBasicMaterial({
-      color: ringColor,
+      color: haloHex,
+      transparent: true,
+      opacity: 0.9,
       side: THREE.DoubleSide,
     }),
   );
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.y = 0.08;
-  group.add(ring);
+  outerRing.rotation.x = -Math.PI / 2;
+  outerRing.position.y = 0.06;
+  group.add(outerRing);
 
-  // Silueta atlética minimalista (cápsula + cabeza)
-  const bodyMat = new THREE.MeshStandardMaterial({
-    color: primaryColor,
-    roughness: 0.3,
-    metalness: 0.1,
-  });
-  const torso = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.42, 1.05, 8, 16),
-    bodyMat,
+  // Disco aerodinámico bajo con ligero bisel
+  const puck = new THREE.Mesh(
+    new THREE.CylinderGeometry(
+      0.56 * scale,
+      0.72 * scale,
+      0.26 * scale,
+      28,
+    ),
+    new THREE.MeshStandardMaterial({
+      color: coreHex,
+      roughness: 0.25,
+      metalness: 0.15,
+    }),
   );
-  torso.position.y = 1.05;
-  torso.castShadow = true;
-  group.add(torso);
+  puck.position.y = 0.16 * scale;
+  puck.castShadow = true;
+  group.add(puck);
 
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 16), bodyMat);
-  head.position.y = 2.25;
-  head.castShadow = true;
-  group.add(head);
+  // Núcleo luminoso superior
+  const cap = new THREE.Mesh(
+    new THREE.CircleGeometry(0.32 * scale, 24),
+    new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.92,
+    }),
+  );
+  cap.rotation.x = -Math.PI / 2;
+  cap.position.y = 0.3 * scale;
+  group.add(cap);
+
+  // Punta aerodinámica delantera indicando sentido de marcha (+Z local)
+  const nose = new THREE.Mesh(
+    new THREE.ConeGeometry(0.34 * scale, 0.72 * scale, 4),
+    new THREE.MeshStandardMaterial({
+      color: coreHex,
+      roughness: 0.28,
+      metalness: 0.12,
+    }),
+  );
+  nose.rotation.x = Math.PI / 2;
+  nose.rotation.z = Math.PI / 4;
+  nose.position.set(0, 0.17 * scale, 0.76 * scale);
+  group.add(nose);
 
   return group;
+}
+
+/**
+ * Crea una textura 1D de degradado suave (transparente en la cola -> nítida en la baliza)
+ * para las estelas dinámicas curvas de telemetría.
+ */
+function createTrailAlphaTexture(hexColor: string): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 4;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    const grad = ctx.createLinearGradient(0, 0, 128, 0);
+    grad.addColorStop(0, "rgba(255,255,255,0)");
+    grad.addColorStop(0.55, `${hexColor}66`);
+    grad.addColorStop(1, `${hexColor}EE`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 128, 4);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+interface DynamicTrail {
+  mesh: THREE.Mesh;
+  positions: Float32Array;
+  posAttr: THREE.BufferAttribute;
+  texture: THREE.CanvasTexture;
+}
+
+function createDynamicTrail(hexColor: string): DynamicTrail {
+  const vertexCount = (TRAIL_SEGMENTS + 1) * 2;
+  const positions = new Float32Array(vertexCount * 3);
+  const uvs = new Float32Array(vertexCount * 2);
+  const indices: number[] = [];
+
+  for (let i = 0; i <= TRAIL_SEGMENTS; i++) {
+    const u = i / TRAIL_SEGMENTS; // 0 = cola, 1 = cabeza
+    uvs[i * 4] = u;
+    uvs[i * 4 + 1] = 0;
+    uvs[i * 4 + 2] = u;
+    uvs[i * 4 + 3] = 1;
+  }
+
+  for (let i = 0; i < TRAIL_SEGMENTS; i++) {
+    const a = i * 2;
+    const b = i * 2 + 1;
+    const c = (i + 1) * 2;
+    const d = (i + 1) * 2 + 1;
+    indices.push(a, b, c);
+    indices.push(c, b, d);
+  }
+
+  const geom = new THREE.BufferGeometry();
+  const posAttr = new THREE.BufferAttribute(positions, 3);
+  posAttr.setUsage(THREE.DynamicDrawUsage);
+  geom.setAttribute("position", posAttr);
+  geom.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+  geom.setIndex(indices);
+
+  const texture = createTrailAlphaTexture(hexColor);
+  const mat = new THREE.MeshBasicMaterial({
+    map: texture,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+
+  const mesh = new THREE.Mesh(geom, mat);
+  mesh.frustumCulled = false;
+  return { mesh, positions, posAttr, texture };
+}
+
+function updateDynamicTrail(
+  trail: DynamicTrail,
+  dims: TrackDimensions,
+  headDistance: number,
+  laneOffset: number,
+  halfWidth: number,
+  maxTrailMeters: number,
+  hasSteeplechase: boolean,
+) {
+  const actualLength = Math.min(headDistance, maxTrailMeters);
+  const pos = trail.positions;
+
+  for (let i = 0; i <= TRAIL_SEGMENTS; i++) {
+    const frac = i / TRAIL_SEGMENTS; // 0 = cola, 1 = cabeza
+    const s = Math.max(0, headDistance - (1 - frac) * actualLength);
+    // Ancho ahusado: más fino en la cola y pleno junto a la baliza
+    const w = halfWidth * (0.18 + 0.82 * frac);
+    const hop = hasSteeplechase ? getSteeplechaseHopHeight(s) * 0.65 : 0;
+
+    const inner = sampleTrackPoint(dims, s, laneOffset - w);
+    const outer = sampleTrackPoint(dims, s, laneOffset + w);
+
+    const idx = i * 6;
+    pos[idx] = inner.x;
+    pos[idx + 1] = inner.y + 0.055 + hop;
+    pos[idx + 2] = inner.z;
+    pos[idx + 3] = outer.x;
+    pos[idx + 4] = outer.y + 0.055 + hop;
+    pos[idx + 5] = outer.z;
+  }
+
+  trail.posAttr.needsUpdate = true;
 }
 
 export function TrackViewport3D({
@@ -239,7 +463,7 @@ export function TrackViewport3D({
     target: new THREE.Vector3(0, 0, 0),
   });
 
-  // Actualiza color de superficie en tiempo real sin reconstruir WebGL
+  // Actualiza color de tartán en tiempo real sin reconstruir WebGL
   useEffect(() => {
     initialSurfaceHexRef.current = surfaceHex;
     if (surfaceMaterialRef.current) {
@@ -247,7 +471,7 @@ export function TrackViewport3D({
     }
   }, [surfaceHex]);
 
-  // Actualiza objetivo de cámara cuando el usuario pulsa botones de vista
+  // Actualiza objetivo de cámara al pulsar botones de vista
   useEffect(() => {
     cameraModeRef.current = cameraPreset;
     if (cameraPreset === "overview") {
@@ -265,7 +489,7 @@ export function TrackViewport3D({
     }
   }, [cameraPreset, cameraTrigger]);
 
-  // Construye la escena 3D paramétrica cada vez que cambia el modo de prueba (200 m / 400 m / obstáculos)
+  // Construye la escena 3D limpia estilo On / Nike cada vez que cambia el modo de prueba
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -273,22 +497,23 @@ export function TrackViewport3D({
     const dims = getTrackDimensions(config.trackLengthMeters);
     const scene = new THREE.Scene();
 
-    // Ambiente diferenciado: pabellón cubierto sobrio vs estadio luminoso al aire libre
-    scene.background = new THREE.Color(config.isIndoor ? 0xe9ebf0 : 0xdce8f4);
+    // Entorno deportivo limpio (sin fondo gris plano ni pilares flotantes)
+    const bgHex = config.isIndoor ? 0xe6e9ef : 0xeceee9;
+    scene.background = new THREE.Color(bgHex);
     scene.fog = new THREE.Fog(
-      config.isIndoor ? 0xe9ebf0 : 0xdce8f4,
-      config.isIndoor ? 110 : 190,
-      config.isIndoor ? 230 : 420,
+      bgHex,
+      config.isIndoor ? 130 : 220,
+      config.isIndoor ? 280 : 480,
     );
 
     const width = container.clientWidth || 640;
     const height = container.clientHeight || 420;
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.2, 600);
+    const camera = new THREE.PerspectiveCamera(40, width / height, 0.2, 650);
 
     const overviewPos =
       config.trackLengthMeters === 200
-        ? new THREE.Vector3(0, 42, 54)
-        : new THREE.Vector3(0, 74, 108);
+        ? new THREE.Vector3(0, 40, 52)
+        : new THREE.Vector3(0, 72, 106);
     overviewFocusRef.current = {
       pos: overviewPos.clone(),
       target: new THREE.Vector3(0, 0, 0),
@@ -309,9 +534,9 @@ export function TrackViewport3D({
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.07;
-    controls.maxPolarAngle = Math.PI * 0.47;
+    controls.maxPolarAngle = Math.PI * 0.46;
     controls.minDistance = 8;
-    controls.maxDistance = config.trackLengthMeters === 200 ? 115 : 220;
+    controls.maxDistance = config.trackLengthMeters === 200 ? 110 : 215;
     controls.target.set(0, 0, 0);
     controls.update();
 
@@ -323,22 +548,22 @@ export function TrackViewport3D({
     };
     controls.addEventListener("start", onUserInteract);
 
-    // Iluminación
+    // Iluminación editorial limpia y luminosa
     const hemi = new THREE.HemisphereLight(
-      config.isIndoor ? 0xf5f7fb : 0xf4f9ff,
-      config.isIndoor ? 0xc8ccd4 : 0x6f8b67,
-      config.isIndoor ? 1.05 : 1.15,
+      0xffffff,
+      config.isIndoor ? 0x6b7485 : 0x8ea18b,
+      config.isIndoor ? 1.1 : 1.2,
     );
     scene.add(hemi);
 
     const sun = new THREE.DirectionalLight(
-      config.isIndoor ? 0xffffff : 0xfffaf0,
-      config.isIndoor ? 0.9 : 1.25,
+      0xfffdf8,
+      config.isIndoor ? 1.05 : 1.25,
     );
     sun.position.set(
-      config.isIndoor ? 28 : 65,
-      config.isIndoor ? 52 : 95,
-      config.isIndoor ? 34 : 58,
+      config.isIndoor ? 30 : 65,
+      config.isIndoor ? 56 : 95,
+      config.isIndoor ? 38 : 62,
     );
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
@@ -349,39 +574,63 @@ export function TrackViewport3D({
     sun.shadow.camera.bottom = -shadowBound;
     scene.add(sun);
 
-    // Suelo exterior base
-    const groundSize = config.trackLengthMeters === 200 ? 280 : 520;
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(groundSize, groundSize),
+    // Base arquitectónica del estadio ajustada al óvalo (sin plano gris infinito feo)
+    const plinthPad = config.trackLengthMeters === 200 ? 1.8 : 2.6;
+    const plinthShape = buildOvalShape(
+      dims.straightLength,
+      dims.innerRadius + dims.totalWidth + plinthPad,
+    );
+    const plinthGeo = new THREE.ExtrudeGeometry(plinthShape, {
+      depth: 0.42,
+      bevelEnabled: false,
+      curveSegments: 64,
+    });
+    plinthGeo.rotateX(Math.PI / 2);
+    const plinthMesh = new THREE.Mesh(
+      plinthGeo,
       new THREE.MeshStandardMaterial({
-        color: config.isIndoor ? 0xdcdde2 : 0xcbd5c6,
-        roughness: 0.95,
+        color: config.isIndoor ? 0x18202c : 0xdadcd4,
+        roughness: 0.85,
       }),
     );
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -0.08;
-    ground.receiveShadow = true;
-    scene.add(ground);
+    plinthMesh.position.y = -0.05;
+    plinthMesh.receiveShadow = true;
+    scene.add(plinthMesh);
 
-    // Interior del óvalo (pabellón gris claro en 200 m / césped estadio en 400 m)
-    const infieldGeo = new THREE.ShapeGeometry(buildInfieldShape(dims), 48);
+    // Interior del óvalo: azul pizarra oscuro elegante (#18202C) en 200 m / césped desaturado limpio (#5C7A5B) en 400 m
+    const infieldGeo = new THREE.ShapeGeometry(
+      buildOvalShape(dims.straightLength, dims.innerRadius - 0.14),
+      64,
+    );
     infieldGeo.rotateX(-Math.PI / 2);
     const infieldMesh = new THREE.Mesh(
       infieldGeo,
       new THREE.MeshStandardMaterial({
-        color: config.isIndoor ? 0xd0d4dc : 0x5c8f57,
-        roughness: 0.9,
+        color: config.isIndoor ? 0x18202c : 0x5c7a5b,
+        roughness: 0.88,
       }),
     );
-    infieldMesh.position.y = -0.02;
+    infieldMesh.position.y = -0.01;
     infieldMesh.receiveShadow = true;
     scene.add(infieldMesh);
+
+    // Faldón de soporte bajo el borde exterior del peralte (da solidez de velódromo real al 200 m)
+    const skirtGeo = buildOuterSkirtGeometry(dims, -0.06);
+    const skirtMesh = new THREE.Mesh(
+      skirtGeo,
+      new THREE.MeshStandardMaterial({
+        color: config.isIndoor ? 0x18202c : 0xc6c9c0,
+        roughness: 0.78,
+        side: THREE.DoubleSide,
+      }),
+    );
+    scene.add(skirtMesh);
 
     // Malla principal de pista (con peralte real en curvas si es 200 m cubierta)
     const trackGeo = buildBankedTrackGeometry(dims);
     const trackMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(initialSurfaceHexRef.current),
-      roughness: 0.72,
+      roughness: 0.68,
       metalness: 0.04,
       side: THREE.DoubleSide,
     });
@@ -390,56 +639,54 @@ export function TrackViewport3D({
     trackMesh.receiveShadow = true;
     scene.add(trackMesh);
 
+    // Bordillo interior blanco nítido con relieve
+    const kerbGeo = buildInnerKerbGeometry(dims);
+    const kerbMesh = new THREE.Mesh(
+      kerbGeo,
+      new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.4,
+      }),
+    );
+    scene.add(kerbMesh);
+
     // Líneas blancas nítidas de calles
     const lineMat = new THREE.MeshBasicMaterial({
       color: 0xffffff,
       side: THREE.DoubleSide,
     });
-    for (let lane = 0; lane <= dims.lanes; lane++) {
+    for (let lane = 1; lane <= dims.lanes; lane++) {
       const offset = lane * dims.laneWidth;
       const stripeGeo = buildLaneStripeGeometry(
         dims,
         offset,
-        lane === 0 || lane === dims.lanes ? 0.055 : 0.032,
+        lane === dims.lanes ? 0.055 : 0.032,
       );
       scene.add(new THREE.Mesh(stripeGeo, lineMat));
     }
 
-    // Línea de meta en s = 0 (recta principal)
-    const finishLine = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.18, dims.totalWidth),
+    // Línea de meta blanca nítida + acento amarillo marcador en la recta principal
+    const finishWhite = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.28, dims.totalWidth),
+      new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        side: THREE.DoubleSide,
+      }),
+    );
+    finishWhite.rotation.x = -Math.PI / 2;
+    finishWhite.position.set(0, 0.034, dims.innerRadius + dims.totalWidth / 2);
+    scene.add(finishWhite);
+
+    const finishYellow = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.09, dims.totalWidth),
       new THREE.MeshBasicMaterial({
         color: 0xf5c518,
         side: THREE.DoubleSide,
       }),
     );
-    finishLine.rotation.x = -Math.PI / 2;
-    finishLine.position.set(0, 0.035, dims.innerRadius + dims.totalWidth / 2);
-    scene.add(finishLine);
-
-    // Arquitectura sobria de entorno: arcos ligeros de pabellón (200 m) o murete de estadio (400 m)
-    if (config.isIndoor) {
-      const hallMat = new THREE.MeshStandardMaterial({
-        color: 0xc5cbd6,
-        roughness: 0.8,
-      });
-      const ribOffsets = [-28, -14, 0, 14, 28];
-      for (const rx of ribOffsets) {
-        const pillarL = new THREE.Mesh(
-          new THREE.BoxGeometry(0.8, 14, 0.8),
-          hallMat,
-        );
-        pillarL.position.set(rx, 7, -(dims.innerRadius + dims.totalWidth + 6));
-        scene.add(pillarL);
-
-        const pillarR = new THREE.Mesh(
-          new THREE.BoxGeometry(0.8, 14, 0.8),
-          hallMat,
-        );
-        pillarR.position.set(rx, 7, dims.innerRadius + dims.totalWidth + 6);
-        scene.add(pillarR);
-      }
-    }
+    finishYellow.rotation.x = -Math.PI / 2;
+    finishYellow.position.set(0, 0.04, dims.innerRadius + dims.totalWidth / 2);
+    scene.add(finishYellow);
 
     // Obstáculos y ría interior para 3000 m Obstáculos
     if (config.hasSteeplechase) {
@@ -451,60 +698,64 @@ export function TrackViewport3D({
         scene.add(barrier);
       }
 
-      // Ría interior en la curva
       const waterPt = sampleTrackPoint(
         dims,
         STEEPLECHASE_WATER_JUMP_DISTANCE,
-        -2.4,
+        -2.5,
       );
       const waterGroup = new THREE.Group();
       waterGroup.position.set(waterPt.x, 0, waterPt.z);
       waterGroup.rotation.y = Math.atan2(waterPt.tx, waterPt.tz);
 
-      // Valla fija delante de la ría
       const waterBarrier = createBarrierMesh(3.66);
       waterBarrier.position.set(0, 0, -1.85);
       waterGroup.add(waterBarrier);
 
-      // Marco de hormigón del foso (3,66 m x 3,66 m)
       const pitBorder = new THREE.Mesh(
-        new THREE.BoxGeometry(4.06, 0.14, 4.06),
-        new THREE.MeshStandardMaterial({ color: 0xe2e4e8, roughness: 0.8 }),
+        new THREE.BoxGeometry(4.12, 0.14, 4.12),
+        new THREE.MeshStandardMaterial({ color: 0xf4f5f2, roughness: 0.75 }),
       );
       pitBorder.position.set(0, 0.04, 0.15);
       waterGroup.add(pitBorder);
 
-      // Agua azul translúcida
       const waterMesh = new THREE.Mesh(
         new THREE.BoxGeometry(3.66, 0.16, 3.66),
         new THREE.MeshStandardMaterial({
-          color: 0x38bdf8,
-          roughness: 0.15,
-          metalness: 0.1,
+          color: 0x29a8df,
+          roughness: 0.12,
+          metalness: 0.12,
           transparent: true,
-          opacity: 0.85,
+          opacity: 0.88,
         }),
       );
-      waterMesh.position.set(0, 0.06, 0.15);
+      waterMesh.position.set(0, 0.065, 0.15);
       waterGroup.add(waterMesh);
 
       scene.add(waterGroup);
 
-      // Guarda objetivo de cámara enfocado a la valla y ría
-      const targetVec = new THREE.Vector3(waterPt.x, 0.9, waterPt.z);
+      const targetVec = new THREE.Vector3(waterPt.x, 0.8, waterPt.z);
       const camPosVec = new THREE.Vector3(
-        waterPt.x + waterPt.nx * 13 + waterPt.tx * 7,
-        6.2,
-        waterPt.z + waterPt.nz * 13 + waterPt.tz * 7,
+        waterPt.x + waterPt.nx * 12 + waterPt.tx * 7.5,
+        5.8,
+        waterPt.z + waterPt.nz * 12 + waterPt.tz * 7.5,
       );
       obstacleFocusRef.current = { pos: camPosVec, target: targetVec };
     }
 
-    // Marcadores 3D de Deriman (calle 1: amarillo + azul Anoeta) y visitante (calle 2: coral + blanco)
-    const derimanMarker = createRunnerMarker(0xf5c518, 0x1e5eff);
-    const userMarker = createRunnerMarker(0xff5a36, 0xffffff);
-    scene.add(derimanMarker);
-    scene.add(userMarker);
+    // Balizas de telemetría aerodinámicas + estelas dinámicas curvas
+    const markerScale = config.trackLengthMeters === 200 ? 0.92 : 1.2;
+    const derimanBeacon = createTelemetryBeacon(0xf5c518, 0x1e5eff, markerScale);
+    const userBeacon = createTelemetryBeacon(0xff5a36, 0xffffff, markerScale);
+    scene.add(derimanBeacon);
+    scene.add(userBeacon);
+
+    const derimanTrail = createDynamicTrail("#F5C518");
+    const userTrail = createDynamicTrail("#FF5A36");
+    scene.add(derimanTrail.mesh);
+    scene.add(userTrail.mesh);
+
+    const trailMaxLen = config.trackLengthMeters === 200 ? 24 : 44;
+    const trailHalfW = config.trackLengthMeters === 200 ? 0.34 : 0.44;
 
     const resizeObserver = new ResizeObserver(() => {
       if (!container) return;
@@ -521,6 +772,27 @@ export function TrackViewport3D({
     let rafId = 0;
     const desiredCamPos = new THREE.Vector3();
     const desiredTarget = new THREE.Vector3();
+    const basisMatrix = new THREE.Matrix4();
+    const rightVec = new THREE.Vector3();
+    const upVec = new THREE.Vector3();
+    const fwdVec = new THREE.Vector3();
+
+    const orientBeacon = (
+      beacon: THREE.Group,
+      pt: ReturnType<typeof sampleTrackPoint>,
+      hop: number,
+    ) => {
+      beacon.position.set(pt.x, pt.y + hop, pt.z);
+      // Orientación alineada con la tangente (+Z local) y normal del peralte (+Y local)
+      fwdVec.set(pt.tx, 0, pt.tz).normalize();
+      const cosB = Math.cos(pt.bankAngle);
+      const sinB = Math.sin(pt.bankAngle);
+      // Normal de la superficie inclinada hacia dentro de la curva
+      upVec.set(-pt.nx * sinB, cosB, -pt.nz * sinB).normalize();
+      rightVec.crossVectors(upVec, fwdVec).normalize();
+      basisMatrix.makeBasis(rightVec, upVec, fwdVec);
+      beacon.quaternion.setFromRotationMatrix(basisMatrix);
+    };
 
     const animate = () => {
       rafId = requestAnimationFrame(animate);
@@ -528,29 +800,48 @@ export function TrackViewport3D({
       const dDist = derimanDistanceRef.current;
       const uDist = userDistanceRef.current;
 
-      const dPt = sampleTrackPoint(dims, dDist, dims.laneWidth * 0.5);
-      const uPt = sampleTrackPoint(dims, uDist, dims.laneWidth * 1.5);
+      const dLaneOffset = dims.laneWidth * 0.5;
+      const uLaneOffset = dims.laneWidth * 1.5;
+
+      const dPt = sampleTrackPoint(dims, dDist, dLaneOffset);
+      const uPt = sampleTrackPoint(dims, uDist, uLaneOffset);
 
       const dHop = config.hasSteeplechase
         ? getSteeplechaseHopHeight(dDist)
         : 0;
       const uHop = config.hasSteeplechase ? getSteeplechaseHopHeight(uDist) : 0;
 
-      derimanMarker.position.set(dPt.x, dPt.y + dHop, dPt.z);
-      derimanMarker.rotation.y = Math.atan2(dPt.tx, dPt.tz);
+      orientBeacon(derimanBeacon, dPt, dHop);
+      orientBeacon(userBeacon, uPt, uHop);
 
-      userMarker.position.set(uPt.x, uPt.y + uHop, uPt.z);
-      userMarker.rotation.y = Math.atan2(uPt.tx, uPt.tz);
+      updateDynamicTrail(
+        derimanTrail,
+        dims,
+        dDist,
+        dLaneOffset,
+        trailHalfW,
+        trailMaxLen,
+        config.hasSteeplechase,
+      );
+      updateDynamicTrail(
+        userTrail,
+        dims,
+        uDist,
+        uLaneOffset,
+        trailHalfW,
+        trailMaxLen,
+        config.hasSteeplechase,
+      );
 
       if (cameraModeRef.current === "follow") {
         const followBack = config.trackLengthMeters === 200 ? 15 : 22;
-        const followUp = config.trackLengthMeters === 200 ? 9.5 : 13;
+        const followUp = config.trackLengthMeters === 200 ? 9 : 13;
         desiredCamPos.set(
           dPt.x - dPt.tx * followBack + dPt.nx * 7,
           dPt.y + followUp,
           dPt.z - dPt.tz * followBack + dPt.nz * 7,
         );
-        desiredTarget.set(dPt.x, dPt.y + 1.2, dPt.z);
+        desiredTarget.set(dPt.x, dPt.y + 0.8, dPt.z);
         camera.position.lerp(desiredCamPos, 0.06);
         controls.target.lerp(desiredTarget, 0.08);
       } else if (transitionGoalRef.current) {
@@ -576,6 +867,8 @@ export function TrackViewport3D({
       controls.removeEventListener("start", onUserInteract);
       controls.dispose();
       surfaceMaterialRef.current = null;
+      derimanTrail.texture.dispose();
+      userTrail.texture.dispose();
 
       scene.traverse((obj) => {
         if (obj instanceof THREE.Mesh) {
@@ -597,7 +890,7 @@ export function TrackViewport3D({
   return (
     <div
       ref={containerRef}
-      className="w-full h-[360px] sm:h-[460px] touch-none select-none cursor-grab active:cursor-grabbing"
+      className="w-full h-[350px] sm:h-[450px] touch-none select-none cursor-grab active:cursor-grabbing"
       aria-label={`Pista 3D interactiva de ${config.trackLengthMeters} metros`}
     />
   );

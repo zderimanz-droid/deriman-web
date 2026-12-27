@@ -12,7 +12,7 @@ import {
   projectRiegelTime,
   type SimulatorModeId,
 } from "@/lib/athlete";
-import { downloadStoriesCard } from "@/lib/storiesCanvas";
+import { shareOrDownloadStoriesCard } from "@/lib/storiesCanvas";
 import { TRACK_SURFACES, type TrackSurfaceId } from "@/lib/trackGeometry";
 import type { CameraPreset } from "@/components/TrackViewport3D";
 
@@ -22,7 +22,7 @@ const TrackViewport3D = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="w-full h-[360px] sm:h-[460px] flex items-center justify-center bg-bg-subtle text-sm text-text-secondary">
+      <div className="w-full h-[350px] sm:h-[450px] flex items-center justify-center bg-bg-subtle text-sm text-text-secondary">
         Cargando pista 3D...
       </div>
     ),
@@ -45,6 +45,19 @@ const PRESETS_10K = [
 
 const SPEED_OPTIONS = [1, 5, 15] as const;
 
+function getCompactModeLabel(id: SimulatorModeId, timeDisplay: string): string {
+  if (id === "3000-pc") return `200 m PC · ${timeDisplay}`;
+  if (id === "3000-obs") return `400 m Obst. · ${timeDisplay}`;
+  return `400 m · ${timeDisplay}`;
+}
+
+function getPaceProfileLabel(secondsPerKm: number): string {
+  if (secondsPerKm < 195) return "Nivel Competición";
+  if (secondsPerKm < 240) return "Ritmo Sub-4";
+  if (secondsPerKm <= 285) return "Ritmo Popular Alto";
+  return "Base Popular";
+}
+
 export function SimulatorClient() {
   const searchParams = useSearchParams();
   const eventConfigs = useMemo(() => getSimulatorEventConfigs(), []);
@@ -56,12 +69,13 @@ export function SimulatorClient() {
       : "3000-pc";
 
   const [modeId, setModeId] = useState<SimulatorModeId>(initialMode);
-  const [surfaceId, setSurfaceId] = useState<TrackSurfaceId>("azul-anoeta");
+  const [surfaceId, setSurfaceId] = useState<TrackSurfaceId>("anoeta");
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>("overview");
   const [cameraTrigger, setCameraTrigger] = useState(0);
   const [showObstacleDetails, setShowObstacleDetails] = useState(false);
 
-  // Referencia popular (5K o 10K)
+  // Personalización y referencia del visitante (protagonista arriba)
+  const [visitorName, setVisitorName] = useState("");
   const [refDistance, setRefDistance] = useState<5000 | 10000>(5000);
   const [refMinutes, setRefMinutes] = useState(20);
   const [refSeconds, setRefSeconds] = useState(0);
@@ -70,7 +84,8 @@ export function SimulatorClient() {
   const [isPlaying, setIsPlaying] = useState(true);
   const [speedMultiplier, setSpeedMultiplier] = useState<1 | 5 | 15>(5);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [storySavedNotice, setStorySavedNotice] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState<string | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
 
   const derimanDistanceRef = useRef(0);
   const userDistanceRef = useRef(0);
@@ -86,6 +101,14 @@ export function SimulatorClient() {
       TRACK_SURFACES.find((item) => item.id === surfaceId) ?? TRACK_SURFACES[0],
     [surfaceId],
   );
+
+  const trimmedName = visitorName.trim();
+  const visitorDisplayLabel = trimmedName || "Tu ritmo";
+  const summaryHeadline = trimmedName
+    ? `${trimmedName} en pista`
+    : activeConfig.id === "3000-pc"
+      ? "Tu serie en Anoeta"
+      : "Tu serie en pista";
 
   const refTotalSeconds = Math.max(
     refDistance === 5000 ? 780 : 1620,
@@ -114,13 +137,15 @@ export function SimulatorClient() {
     activeConfig.distanceMeters,
   );
   const userProjectedTimeDisplay = formatRaceClock(userProjectedSeconds, false);
+  const userSecondsPerKm = Math.round(
+    userProjectedSeconds / (activeConfig.distanceMeters / 1000),
+  );
+  const paceProfileLabel = getPaceProfileLabel(userSecondsPerKm);
 
-  // Cálculo de ventaja final y vuelta exacta de doblaje
   const comparison = useMemo(() => {
     const finishTime = activeConfig.derimanTimeSeconds;
-    const userDistAtDerimanFinish = userSpeedMs * finishTime;
-    const gapMetersAtFinish =
-      activeConfig.distanceMeters - userDistAtDerimanFinish;
+    const userMetersAtFinish = userSpeedMs * finishTime;
+    const gapMetersAtFinish = activeConfig.distanceMeters - userMetersAtFinish;
     const gapLapsAtFinish = gapMetersAtFinish / activeConfig.trackLengthMeters;
 
     let lappingLap: number | null = null;
@@ -136,10 +161,14 @@ export function SimulatorClient() {
       }
     }
 
-    return { gapMetersAtFinish, gapLapsAtFinish, lappingLap };
+    return {
+      userMetersAtFinish,
+      gapMetersAtFinish,
+      gapLapsAtFinish,
+      lappingLap,
+    };
   }, [activeConfig, derimanSpeedMs, userSpeedMs]);
 
-  // Reinicia posiciones al cambiar de prueba
   const handleSelectMode = (nextMode: SimulatorModeId) => {
     setModeId(nextMode);
     elapsedRef.current = 0;
@@ -175,7 +204,7 @@ export function SimulatorClient() {
     }
   };
 
-  // Bucle de simulación suave (sin re-renderizar Three.js)
+  // Bucle de simulación continuo sin recrear la escena 3D
   useEffect(() => {
     if (!isPlaying) return;
 
@@ -188,7 +217,10 @@ export function SimulatorClient() {
       const dt = Math.min((now - lastTimestamp) / 1000, 0.1);
       lastTimestamp = now;
 
-      const nextTime = Math.min(maxTime, elapsedRef.current + dt * speedMultiplier);
+      const nextTime = Math.min(
+        maxTime,
+        elapsedRef.current + dt * speedMultiplier,
+      );
       elapsedRef.current = nextTime;
       derimanDistanceRef.current = Math.min(
         activeConfig.distanceMeters,
@@ -224,7 +256,6 @@ export function SimulatorClient() {
     userSpeedMs,
   ]);
 
-  // Sincroniza refs cuando está en pausa o cambia el tiempo de referencia
   useEffect(() => {
     derimanDistanceRef.current = Math.min(
       activeConfig.distanceMeters,
@@ -249,79 +280,215 @@ export function SimulatorClient() {
     activeConfig.distanceMeters,
     elapsedSeconds * userSpeedMs,
   );
-  const liveGapMeters = Math.round(liveDerimanDist - liveUserDist);
   const liveLap = Math.min(
     activeConfig.laps,
     Math.max(1, Math.floor(liveDerimanDist / activeConfig.trackLengthMeters) + 1),
   );
 
-  const handleSaveStoriesCard = () => {
-    const refLabel = `${refDistance === 5000 ? "5K" : "10K"} · ${refMinutes}:${String(refSeconds).padStart(2, "0")}`;
-    downloadStoriesCard({
-      eventTitle: activeConfig.title,
-      environmentLabel: activeConfig.environmentLabel,
-      trackLengthMeters: activeConfig.trackLengthMeters,
-      surfaceName: activeSurface.name,
-      surfaceHex: activeSurface.hex,
-      derimanTimeDisplay: activeConfig.derimanTimeDisplay,
-      derimanPaceDisplay: activeConfig.paceDisplay,
-      userReferenceLabel: refLabel,
-      userProjectedTimeDisplay,
-      userProjectedPaceDisplay: userProjectedPace,
-      gapMetersAtFinish: comparison.gapMetersAtFinish,
-      gapLapsAtFinish: comparison.gapLapsAtFinish,
-      lappingLap: comparison.lappingLap,
-    });
-    setStorySavedNotice(true);
-    window.setTimeout(() => setStorySavedNotice(false), 2600);
+  const handleShareOrDownload = async () => {
+    setIsExporting(true);
+    try {
+      const refLabel = `${refDistance === 5000 ? "5K" : "10K"} ${refMinutes}:${String(refSeconds).padStart(2, "0")}`;
+      const result = await shareOrDownloadStoriesCard({
+        visitorLabel: visitorDisplayLabel,
+        headline: summaryHeadline,
+        eventTitle: activeConfig.title,
+        environmentLabel: activeConfig.environmentLabel,
+        trackLengthMeters: activeConfig.trackLengthMeters,
+        distanceMeters: activeConfig.distanceMeters,
+        surfaceName: activeSurface.name,
+        surfaceHex: activeSurface.hex,
+        derimanTimeDisplay: activeConfig.derimanTimeDisplay,
+        derimanPaceDisplay: activeConfig.paceDisplay,
+        userReferenceLabel: refLabel,
+        userProjectedTimeDisplay,
+        userProjectedPaceDisplay: userProjectedPace,
+        paceProfileLabel,
+        userMetersAtFinish: comparison.userMetersAtFinish,
+        gapMetersAtFinish: comparison.gapMetersAtFinish,
+        gapLapsAtFinish: comparison.gapLapsAtFinish,
+        lappingLap: comparison.lappingLap,
+      });
+
+      if (result === "shared") {
+        setShareFeedback("Tarjeta lista para compartir en Stories.");
+      } else if (result === "downloaded") {
+        setShareFeedback("Tarjeta 9:16 guardada en tu dispositivo.");
+      }
+      if (result !== "cancelled") {
+        window.setTimeout(() => setShareFeedback(null), 3200);
+      }
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   const quickPresets = refDistance === 5000 ? PRESETS_5K : PRESETS_10K;
+  const completedMetersDisplay = formatIntegerEs(
+    Math.min(activeConfig.distanceMeters, Math.round(comparison.userMetersAtFinish)),
+  );
 
   return (
-    <div className="space-y-6">
-      {/* SELECTOR DE PRUEBA (3 MODOS REALES) */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-        {eventConfigs.map((cfg) => {
-          const active = cfg.id === activeConfig.id;
-          return (
-            <button
-              key={cfg.id}
-              type="button"
-              onClick={() => handleSelectMode(cfg.id)}
-              className={`rounded-2xl p-4 text-left border transition-colors ${
-                active
-                  ? "bg-bg-surface border-track-blue ring-1 ring-track-blue"
-                  : "bg-bg-surface border-border-line hover:border-border-strong"
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2 mb-1">
-                <span className="text-[11px] font-medium text-text-secondary">
-                  {cfg.trackLengthMeters} m ·{" "}
-                  {cfg.isIndoor ? "Cubierta" : "Aire libre"}
+    <div className="space-y-5">
+      {/* PANEL COMPACTO ARRIBA DEL CANVAS 3D — EL VISITANTE ES EL PROTAGONISTA */}
+      <div className="rounded-2xl bg-bg-surface border border-border-line p-4 sm:p-5 space-y-4">
+        {/* 1. Selector compacto de prueba oficial */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          {eventConfigs.map((cfg) => {
+            const active = cfg.id === activeConfig.id;
+            return (
+              <button
+                key={cfg.id}
+                type="button"
+                onClick={() => handleSelectMode(cfg.id)}
+                className={`rounded-xl px-3.5 py-2.5 text-left border transition-colors flex items-center justify-between gap-2 ${
+                  active
+                    ? "bg-text-primary text-white border-text-primary"
+                    : "bg-bg-base text-text-primary border-border-line hover:border-border-strong"
+                }`}
+              >
+                <span className="font-mono text-xs font-semibold">
+                  {getCompactModeLabel(cfg.id, cfg.derimanTimeDisplay)}
                 </span>
                 {cfg.isMmp ? (
-                  <span className="rounded-full bg-chrono-yellow px-2 py-0.5 font-mono text-[10px] font-semibold text-text-primary">
+                  <span
+                    className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                      active
+                        ? "bg-chrono-yellow text-text-primary"
+                        : "bg-chrono-yellow/80 text-text-primary"
+                    }`}
+                  >
                     MMP
                   </span>
-                ) : null}
-              </div>
-              <p className="font-display text-2xl font-extrabold uppercase text-text-primary leading-tight">
-                {cfg.title}
-              </p>
-              <p className="font-mono text-xs text-text-secondary mt-1">
-                {cfg.derimanTimeDisplay} · {cfg.paceDisplay} ·{" "}
-                {formatDecimalEs(cfg.laps, cfg.laps % 1 === 0 ? 0 : 1)} vueltas
-              </p>
-            </button>
-          );
-        })}
+                ) : (
+                  <span
+                    className={`font-mono text-[11px] ${
+                      active ? "text-white/75" : "text-text-muted"
+                    }`}
+                  >
+                    {cfg.paceDisplay}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* 2. Nombre / @instagram + 5K/10K + Min/Seg en la misma fila */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+          <label className="md:col-span-5 space-y-1">
+            <span className="block text-[11px] font-medium text-text-muted">
+              Tu nombre o @instagram (opcional)
+            </span>
+            <input
+              type="text"
+              maxLength={24}
+              value={visitorName}
+              onChange={(e) => setVisitorName(e.target.value)}
+              placeholder="@tu.usuario"
+              className="w-full rounded-xl bg-bg-base border border-border-line px-3.5 py-2 text-sm font-medium text-text-primary placeholder:text-text-muted/70 focus:border-track-blue focus:outline-none"
+            />
+          </label>
+
+          <div className="md:col-span-3 space-y-1">
+            <span className="block text-[11px] font-medium text-text-muted">
+              Tu distancia
+            </span>
+            <div className="grid grid-cols-2 rounded-xl bg-bg-base border border-border-line p-0.5">
+              <button
+                type="button"
+                onClick={() => handleSwitchRefDistance(5000)}
+                className={`rounded-lg py-1.5 text-xs font-semibold transition-colors ${
+                  refDistance === 5000
+                    ? "bg-bg-surface text-text-primary shadow-xs"
+                    : "text-text-secondary hover:text-text-primary"
+                }`}
+              >
+                5K
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSwitchRefDistance(10000)}
+                className={`rounded-lg py-1.5 text-xs font-semibold transition-colors ${
+                  refDistance === 10000
+                    ? "bg-bg-surface text-text-primary shadow-xs"
+                    : "text-text-secondary hover:text-text-primary"
+                }`}
+              >
+                10K
+              </button>
+            </div>
+          </div>
+
+          <div className="md:col-span-4 grid grid-cols-2 gap-2">
+            <label className="space-y-1">
+              <span className="block text-[11px] font-medium text-text-muted">
+                Min
+              </span>
+              <input
+                type="number"
+                min={refDistance === 5000 ? 13 : 27}
+                max={refDistance === 5000 ? 60 : 120}
+                value={refMinutes}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  if (!Number.isNaN(val)) setRefMinutes(val);
+                }}
+                className="w-full rounded-xl bg-bg-base border border-border-line px-3 py-2 font-mono text-sm font-semibold text-text-primary focus:border-track-blue focus:outline-none"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="block text-[11px] font-medium text-text-muted">
+                Seg
+              </span>
+              <input
+                type="number"
+                min={0}
+                max={59}
+                value={refSeconds}
+                onChange={(e) => {
+                  const val = Math.max(0, Math.min(59, Number(e.target.value)));
+                  if (!Number.isNaN(val)) setRefSeconds(val);
+                }}
+                className="w-full rounded-xl bg-bg-base border border-border-line px-3 py-2 font-mono text-sm font-semibold text-text-primary focus:border-track-blue focus:outline-none"
+              />
+            </label>
+          </div>
+        </div>
+
+        {/* 3. Botones rápidos de marca */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] text-text-muted mr-1">
+            Tiempos rápidos:
+          </span>
+          {quickPresets.map((preset) => {
+            const selected =
+              refMinutes === preset.minutes && refSeconds === preset.seconds;
+            return (
+              <button
+                key={preset.label}
+                type="button"
+                onClick={() => {
+                  setRefMinutes(preset.minutes);
+                  setRefSeconds(preset.seconds);
+                }}
+                className={`rounded-full px-3 py-1 font-mono text-xs font-medium border transition-colors ${
+                  selected
+                    ? "bg-track-blue text-white border-track-blue"
+                    : "bg-bg-base text-text-primary border-border-line hover:border-border-strong"
+                }`}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* ESCENA 3D + CONTROLES DE CÁMARA Y REPRODUCCIÓN */}
+      {/* ESCENA 3D CON CÁMARAS, SUPERFICIES Y REPRODUCCIÓN */}
       <div className="rounded-2xl bg-bg-surface border border-border-line overflow-hidden">
-        {/* Barra superior de cámaras y superficies */}
-        <div className="px-4 py-3 border-b border-border-line flex flex-wrap items-center justify-between gap-3">
+        {/* Barra superior: cámaras rápidas + selector único de superficie */}
+        <div className="px-4 py-3 border-b border-border-line flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
@@ -360,7 +527,6 @@ export function SimulatorClient() {
             ) : null}
           </div>
 
-          {/* Selector de superficie en tiempo real */}
           <div className="flex flex-wrap items-center gap-1.5">
             {TRACK_SURFACES.map((surface) => {
               const selected = surface.id === activeSurface.id;
@@ -376,14 +542,11 @@ export function SimulatorClient() {
                   }`}
                 >
                   <span
-                    className="h-2.5 w-2.5 rounded-full"
+                    className="h-2.5 w-2.5 rounded-full shrink-0"
                     style={{ backgroundColor: surface.hex }}
                     aria-hidden="true"
                   />
-                  <span className="hidden sm:inline">{surface.name}</span>
-                  <span className="sm:hidden">
-                    {surface.name.split(" ")[0]}
-                  </span>
+                  <span>{surface.name}</span>
                 </button>
               );
             })}
@@ -401,15 +564,15 @@ export function SimulatorClient() {
             userDistanceRef={userDistanceRef}
           />
 
-          {/* Leyenda discreta de marcadores */}
+          {/* Leyenda de telemetría con el nombre del visitante */}
           <div className="pointer-events-none absolute top-3 left-3 flex flex-wrap gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 backdrop-blur-sm border border-border-line px-3 py-1 text-[11px] font-medium text-text-primary">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/92 backdrop-blur-sm border border-border-line px-3 py-1 text-[11px] font-medium text-text-primary">
+              <span className="h-2.5 w-2.5 rounded-full bg-[#FF5A36] border border-white" />
+              {visitorDisplayLabel} · Calle 2
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/92 backdrop-blur-sm border border-border-line px-3 py-1 text-[11px] font-medium text-text-primary">
               <span className="h-2.5 w-2.5 rounded-full bg-chrono-yellow border border-track-blue" />
               Deriman · Calle 1
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 backdrop-blur-sm border border-border-line px-3 py-1 text-[11px] font-medium text-text-primary">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#FF5A36] border border-white" />
-              Su ritmo · Calle 2
             </span>
           </div>
 
@@ -418,7 +581,7 @@ export function SimulatorClient() {
             <div className="absolute bottom-3 left-3 right-3 sm:right-auto sm:max-w-md rounded-2xl bg-white/95 backdrop-blur-md border border-border-line p-4 space-y-2.5 shadow-sm">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-display text-lg font-extrabold uppercase text-text-primary">
-                  Cómo se siente el obstáculo en carrera
+                  El obstáculo desde dentro
                 </span>
                 <button
                   type="button"
@@ -457,28 +620,28 @@ export function SimulatorClient() {
               <p className="text-xs leading-relaxed text-text-secondary">
                 A diferencia de las vallas lisas, esta no cae si la tocas. En un
                 3000 obstáculos son 28 vallas y 7 pasos por la ría intentando
-                aterrizar largo para no perder la inercia.
+                salir largo para no perder el ritmo.
               </p>
             </div>
           ) : null}
         </div>
 
-        {/* Marcador en vivo + controles de reproducción */}
-        <div className="p-4 sm:px-6 border-t border-border-line bg-bg-surface space-y-4">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="rounded-xl bg-bg-base p-3">
-              <span className="block text-[11px] text-text-muted">
-                Cronómetro
+        {/* Barra inferior integrada: telemetría en vivo + Play / Pausa / Velocidad */}
+        <div className="px-4 sm:px-5 py-3.5 border-t border-border-line bg-bg-surface space-y-3">
+          <div className="grid grid-cols-3 gap-2.5">
+            <div className="rounded-xl bg-bg-base px-3 py-2">
+              <span className="block text-[10px] uppercase tracking-[0.06em] text-text-muted">
+                Crono
               </span>
-              <span className="font-mono text-lg font-semibold text-text-primary">
+              <span className="font-mono text-base font-semibold text-text-primary">
                 {formatRaceClock(elapsedSeconds, true)}
               </span>
             </div>
-            <div className="rounded-xl bg-bg-base p-3">
-              <span className="block text-[11px] text-text-muted">
-                Vuelta actual
+            <div className="rounded-xl bg-bg-base px-3 py-2">
+              <span className="block text-[10px] uppercase tracking-[0.06em] text-text-muted">
+                Vuelta
               </span>
-              <span className="font-mono text-lg font-semibold text-text-primary">
+              <span className="font-mono text-base font-semibold text-text-primary">
                 {liveLap} /{" "}
                 {formatDecimalEs(
                   activeConfig.laps,
@@ -486,24 +649,12 @@ export function SimulatorClient() {
                 )}
               </span>
             </div>
-            <div className="rounded-xl bg-bg-base p-3">
-              <span className="block text-[11px] text-text-muted">
-                Diferencia en vivo
+            <div className="rounded-xl bg-bg-base px-3 py-2">
+              <span className="block text-[10px] uppercase tracking-[0.06em] text-text-muted">
+                Tus metros
               </span>
-              <span className="font-mono text-lg font-semibold text-text-primary">
-                {liveGapMeters >= 0
-                  ? `+${formatIntegerEs(liveGapMeters)} m`
-                  : `${formatIntegerEs(liveGapMeters)} m`}
-              </span>
-            </div>
-            <div className="rounded-xl bg-bg-base p-3">
-              <span className="block text-[11px] text-text-muted">
-                Doblaje previsto
-              </span>
-              <span className="font-mono text-sm font-semibold text-text-primary">
-                {comparison.lappingLap
-                  ? `Vuelta ${comparison.lappingLap}`
-                  : "Sin doblaje"}
+              <span className="font-mono text-base font-semibold text-text-primary">
+                {formatIntegerEs(Math.round(liveUserDist))} m
               </span>
             </div>
           </div>
@@ -558,169 +709,84 @@ export function SimulatorClient() {
         </div>
       </div>
 
-      {/* COMPARADOR DE RITMO POPULAR + EXPORTAR STORIES */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-7 rounded-2xl bg-bg-surface border border-border-line p-6 space-y-5">
-          <div className="space-y-1">
-            <h2 className="font-display text-2xl font-extrabold uppercase text-text-primary">
-              Comparen su marca en 5K o 10K
+      {/* RESUMEN DE EGO POSITIVO + COMPARTIR STORIES + RECOMPENSA SOCIAL */}
+      <div className="rounded-2xl bg-bg-surface border border-border-line p-6 sm:p-8 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+          <div className="space-y-2">
+            <span className="inline-flex items-center rounded-full bg-text-primary px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-white">
+              {paceProfileLabel}
+            </span>
+            <h2 className="font-display text-4xl sm:text-5xl font-extrabold uppercase tracking-[0.01em] leading-[0.95] text-text-primary">
+              {summaryHeadline}
             </h2>
-            <p className="text-sm text-text-secondary">
-              Elijan su tiempo de referencia para ver cómo sería compartir pista
-              en esta prueba. Es solo una referencia visual para hacerse una
-              idea del ritmo.
+            <p className="text-xs sm:text-sm text-text-secondary">
+              Referencia visual en {activeConfig.title} frente al{" "}
+              <span className="font-mono font-medium text-text-primary">
+                {activeConfig.derimanTimeDisplay}
+              </span>{" "}
+              ({activeConfig.paceDisplay}) de Deriman.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => handleSwitchRefDistance(5000)}
-              className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
-                refDistance === 5000
-                  ? "bg-text-primary text-white"
-                  : "bg-bg-base text-text-secondary hover:text-text-primary"
-              }`}
-            >
-              Referencia 5K
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSwitchRefDistance(10000)}
-              className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
-                refDistance === 10000
-                  ? "bg-text-primary text-white"
-                  : "bg-bg-base text-text-secondary hover:text-text-primary"
-              }`}
-            >
-              Referencia 10K
-            </button>
-          </div>
-
-          {/* Botones rápidos de prueba */}
-          <div className="flex flex-wrap gap-2">
-            {quickPresets.map((preset) => {
-              const selected =
-                refMinutes === preset.minutes && refSeconds === preset.seconds;
-              return (
-                <button
-                  key={preset.label}
-                  type="button"
-                  onClick={() => {
-                    setRefMinutes(preset.minutes);
-                    setRefSeconds(preset.seconds);
-                  }}
-                  className={`rounded-xl px-3.5 py-2 font-mono text-xs font-medium border transition-colors ${
-                    selected
-                      ? "bg-track-blue text-white border-track-blue"
-                      : "bg-bg-base text-text-primary border-border-line hover:border-border-strong"
-                  }`}
-                >
-                  {refDistance === 5000 ? "5K" : "10K"} · {preset.label}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Entrada manual minutos y segundos */}
-          <div className="grid grid-cols-2 gap-3 max-w-xs">
-            <label className="space-y-1">
-              <span className="block text-xs text-text-muted">Minutos</span>
-              <input
-                type="number"
-                min={refDistance === 5000 ? 13 : 27}
-                max={refDistance === 5000 ? 60 : 120}
-                value={refMinutes}
-                onChange={(e) => {
-                  const val = Number(e.target.value);
-                  if (!Number.isNaN(val)) setRefMinutes(val);
-                }}
-                className="w-full rounded-xl bg-bg-base border border-border-line px-3.5 py-2.5 font-mono text-base font-semibold text-text-primary focus:border-track-blue focus:outline-none"
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="block text-xs text-text-muted">Segundos</span>
-              <input
-                type="number"
-                min={0}
-                max={59}
-                value={refSeconds}
-                onChange={(e) => {
-                  const val = Math.max(0, Math.min(59, Number(e.target.value)));
-                  if (!Number.isNaN(val)) setRefSeconds(val);
-                }}
-                className="w-full rounded-xl bg-bg-base border border-border-line px-3.5 py-2.5 font-mono text-base font-semibold text-text-primary focus:border-track-blue focus:outline-none"
-              />
-            </label>
+          <div className="rounded-2xl bg-bg-base border border-border-line px-5 py-4 sm:text-right shrink-0">
+            <span className="block text-[11px] text-text-muted">
+              Tu marca proyectada
+            </span>
+            <span className="font-display text-5xl font-extrabold leading-none text-text-primary">
+              {userProjectedTimeDisplay}
+            </span>
+            <span className="block font-mono text-sm font-semibold text-[#FF5A36] mt-1">
+              {userProjectedPace}
+            </span>
           </div>
         </div>
 
-        {/* Resumen de comparativa + Guardar tarjeta para Stories */}
-        <div className="lg:col-span-5 rounded-2xl bg-bg-surface border border-border-line p-6 flex flex-col justify-between gap-5">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between text-xs text-text-muted">
-              <span>Resumen en {activeConfig.title}</span>
-              <span>{activeSurface.name}</span>
-            </div>
+        {/* Encuadre positivo principal + dato técnico secundario respetuoso */}
+        <div className="rounded-2xl bg-bg-base p-5 space-y-2">
+          <p className="font-display text-3xl sm:text-4xl font-extrabold uppercase text-text-primary leading-tight">
+            {comparison.gapMetersAtFinish <= 0
+              ? `${formatIntegerEs(activeConfig.distanceMeters)} m completados por delante en meta`
+              : `${completedMetersDisplay} m recorridos al sonar la meta`}
+          </p>
+          <p className="text-xs sm:text-sm text-text-secondary">
+            {comparison.gapMetersAtFinish > 0
+              ? `Diferencia de referencia: ${formatIntegerEs(Math.round(comparison.gapMetersAtFinish))} m (${formatDecimalEs(comparison.gapLapsAtFinish, 1)} vueltas)${
+                  comparison.lappingLap
+                    ? ` · cruce de vuelta en la vuelta ${comparison.lappingLap}.`
+                    : " · sin doblaje completo."
+                }`
+              : comparison.gapMetersAtFinish < 0
+                ? `A ese ritmo cruzarías meta ${formatIntegerEs(Math.abs(Math.round(comparison.gapMetersAtFinish)))} m por delante.`
+                : "Ritmo calcado segundo a segundo sobre la línea de meta."}
+          </p>
+        </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl bg-bg-base p-3.5">
-                <span className="block text-[11px] text-text-muted">
-                  Deriman
-                </span>
-                <span className="font-display text-3xl font-extrabold text-text-primary">
-                  {activeConfig.derimanTimeDisplay}
-                </span>
-                <span className="block font-mono text-xs text-track-blue">
-                  {activeConfig.paceDisplay}
-                </span>
-              </div>
-              <div className="rounded-xl bg-bg-base p-3.5">
-                <span className="block text-[11px] text-text-muted">
-                  Su proyección
-                </span>
-                <span className="font-display text-3xl font-extrabold text-text-primary">
-                  {userProjectedTimeDisplay}
-                </span>
-                <span className="block font-mono text-xs text-[#FF5A36]">
-                  {userProjectedPace}
-                </span>
-              </div>
-            </div>
+        {/* Botón Compartir / Guardar + Recompensa social */}
+        <div className="space-y-3">
+          <button
+            type="button"
+            disabled={isExporting}
+            onClick={handleShareOrDownload}
+            className="w-full rounded-full bg-track-blue px-6 py-3.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60 transition-opacity"
+          >
+            {isExporting
+              ? "Generando tarjeta..."
+              : "Compartir / Guardar para Stories"}
+          </button>
 
-            <div className="rounded-xl bg-bg-base p-4 space-y-1">
-              <span className="block text-xs text-text-muted">
-                Al cruzar Deriman la meta
-              </span>
-              <p className="font-mono text-base font-semibold text-text-primary">
-                {comparison.gapMetersAtFinish >= 0
-                  ? `${formatIntegerEs(comparison.gapMetersAtFinish)} m de ventaja (${formatDecimalEs(comparison.gapLapsAtFinish, 1)} vueltas)`
-                  : `${formatIntegerEs(Math.abs(comparison.gapMetersAtFinish))} m por delante ustedes`}
-              </p>
-              <p className="text-xs text-text-secondary">
-                {comparison.lappingLap
-                  ? `El primer doblaje llegaría en la vuelta ${comparison.lappingLap}.`
-                  : comparison.gapMetersAtFinish >= 0
-                    ? "No habría doblaje completo en esta prueba."
-                    : "A ese ritmo cruzarían meta por delante."}
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <button
-              type="button"
-              onClick={handleSaveStoriesCard}
-              className="w-full rounded-full bg-text-primary px-5 py-3 text-sm font-semibold text-white hover:opacity-90 transition-opacity"
-            >
-              Guardar tarjeta para Stories
-            </button>
-            <p className="text-center text-[11px] text-text-muted">
-              {storySavedNotice
-                ? "Tarjeta 9:16 descargada con el color de pista elegido."
-                : "Descarga directa en formato vertical 9:16 lista para compartir."}
+          {shareFeedback ? (
+            <p className="text-center text-xs font-medium text-track-blue">
+              {shareFeedback}
             </p>
-          </div>
+          ) : null}
+
+          <p className="text-center text-xs text-text-secondary">
+            Sube tu tarjeta mencionando a{" "}
+            <span className="font-mono font-semibold text-text-primary">
+              @deriman.snt
+            </span>{" "}
+            y la comparto en mis Stories.
+          </p>
         </div>
       </div>
     </div>

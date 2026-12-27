@@ -1,8 +1,8 @@
 export type TrackSurfaceId =
-  | "azul-anoeta"
-  | "tartan-rojo"
-  | "azul-olimpico"
-  | "grafito-tecnico";
+  | "anoeta"
+  | "clasico"
+  | "olimpico"
+  | "grafito";
 
 export interface TrackSurfacePreset {
   id: TrackSurfaceId;
@@ -13,26 +13,26 @@ export interface TrackSurfacePreset {
 
 export const TRACK_SURFACES: TrackSurfacePreset[] = [
   {
-    id: "azul-anoeta",
-    name: "Azul Anoeta",
+    id: "anoeta",
+    name: "Anoeta",
     hex: "#1E5EFF",
     accentText: "#1E5EFF",
   },
   {
-    id: "tartan-rojo",
-    name: "Tartán Rojo Clásico",
+    id: "clasico",
+    name: "Clásico",
     hex: "#C84B31",
     accentText: "#C84B31",
   },
   {
-    id: "azul-olimpico",
-    name: "Azul Olímpico",
+    id: "olimpico",
+    name: "Olímpico",
     hex: "#0284C7",
     accentText: "#0284C7",
   },
   {
-    id: "grafito-tecnico",
-    name: "Grafito Técnico",
+    id: "grafito",
+    name: "Grafito",
     hex: "#2B303A",
     accentText: "#2B303A",
   },
@@ -116,8 +116,8 @@ export function sampleTrackPoint(
   // 2. Primera curva (lado derecho, centro en +halfStraight, ángulo de +pi/2 a -pi/2 en plano XZ)
   const sBend1 = s - halfStraight;
   if (sBend1 < bendLength) {
-    const frac = sBend1 / bendLength; // 0 -> 1
-    const phi = Math.PI * 0.5 - frac * Math.PI; // +pi/2 -> -pi/2
+    const frac = sBend1 / bendLength;
+    const phi = Math.PI * 0.5 - frac * Math.PI;
     const bankAngle = maxBankRad * Math.pow(Math.sin(Math.PI * frac), 1.6);
     const r = innerRadius + lateralOffset * Math.cos(bankAngle);
     const y = lateralOffset * Math.sin(bankAngle);
@@ -125,7 +125,6 @@ export function sampleTrackPoint(
     const nz = Math.sin(phi);
     const x = halfStraight + r * nx;
     const z = r * nz;
-    // Tangente al disminuir phi
     const tx = Math.sin(phi);
     const tz = -Math.cos(phi);
     return { x, y, z, nx, nz, tx, tz, bankAngle };
@@ -143,7 +142,7 @@ export function sampleTrackPoint(
   const sBend2 = sBack - straightLength;
   if (sBend2 < bendLength) {
     const frac = sBend2 / bendLength;
-    const phi = -Math.PI * 0.5 - frac * Math.PI; // -pi/2 -> -3pi/2
+    const phi = -Math.PI * 0.5 - frac * Math.PI;
     const bankAngle = maxBankRad * Math.pow(Math.sin(Math.PI * frac), 1.6);
     const r = innerRadius + lateralOffset * Math.cos(bankAngle);
     const y = lateralOffset * Math.sin(bankAngle);
@@ -184,7 +183,7 @@ export function getSteeplechaseHopHeight(distanceAlongLap: number): number {
     const wrappedDiff = Math.min(diff, 400 - diff);
     if (wrappedDiff < 1.6) {
       const normalized = wrappedDiff / 1.6;
-      return 0.72 * (1 - normalized * normalized);
+      return 0.65 * (1 - normalized * normalized);
     }
   }
   return 0;

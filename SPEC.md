@@ -21,9 +21,10 @@ Documento normativo de identidad, tono, dirección visual y arquitectura técnic
 ## 2. Tono, voz, perspectiva y veracidad
 
 - **Estilo**: Cercano, editorial, deportivo y directo, sin postureo ni épica artificial.
-- **Español de Canarias obligatorio** en todos los textos dirigidos a la audiencia:
-  - Usar siempre **ustedes / les / sus** (por ejemplo: *"comparen su ritmo"*, *"les muestro"*, *"guarden su tarjeta"*).
-  - **Prohibido** usar `vosotros`, `os`, `vuestro` o conjugaciones de segunda persona del plural peninsular.
+- **Voz cercana en singular (`tú / tu / te`) en español natural de Canarias**:
+  - Cuando la web se dirige a una persona navegando en su móvil, usar siempre **singular cercano (`tú / tu / te`)** en español natural de Canarias (por ejemplo: *"Elige pista"*, *"Tu ritmo · Calle 2"*, *"Toca cualquier marca"*, *"Prueba la Pista 3D"*).
+  - **Prohibido** usar `vosotros`, `os`, `vuestro` o conjugaciones de segunda persona del plural peninsular, y evitar el plural frío (`ustedes / elijan / metan`) en botones, etiquetas o inputs individuales.
+  - En `/marcas`, mantener un tono profesional cercano dirigido a marcas y equipos.
 - **Perspectiva de atleta (obligatoria — nunca entrenador)**:
   - Deriman habla siempre desde su experiencia como **atleta en activo**, nunca desde el rol de entrenador.
   - **Sí puede** compartir sensaciones, datos reales, aprendizajes de competición y lo que a él le funciona en pista y en su día a día (en español de Canarias, tono cercano y sin dar lecciones).
@@ -77,13 +78,16 @@ Estética deportiva luminosa, limpia, espaciosa y directa, pensada primero para 
 
 ### 4.3. Simulador 3D Multi-Pista (`/simulador`)
 - Construido con geometría procedural ligera en `three` + `OrbitControls` (carga cliente sin SSR, optimizada para móvil y navegador embebido de Instagram).
+- **Protagonismo del visitante desde el primer segundo**:
+  - Panel compacto encima del visor 3D con selector de prueba (`200 m PC · 8:22.07`, `400 m Obst. · 8:58`, `400 m · 14:58`), campo rápido opcional `Tu nombre o @instagram`, selector `5K / 10K` con botones rápidos e inputs compactos de minutos/segundos.
 - **3 modos de prueba vinculados a marcas reales**:
-  1. **200 m Cubierta · 3000 m PC** (`8:22.07`, 15 vueltas): óvalo de 200 m con peralte real en curvas, 6 calles con líneas blancas nítidas e iluminación sobria de pabellón cubierto.
-  2. **400 m Aire Libre · 3000 m Obstáculos** (`8:58`, 7,5 vueltas): óvalo plano de 400 m, 8 calles, con 4 vallas de obstáculos modeladas en 3D, ría interior con agua, iluminación de estadio al aire libre y botón **«Ver obstáculo»** con cotas reales desde la perspectiva del atleta (91,4 cm rígida, foso de 3,66 m, 28 vallas y 7 rías a `2:59/km`).
+  1. **200 m Cubierta · 3000 m PC** (`8:22.07`, 15 vueltas): óvalo de 200 m con peralte real en curvas, 6 calles, bordillo interior blanco nítido, entorno claro/pizarra suave (`#E6E9EF`) e interior en azul pizarra oscuro elegante (`#18202C`).
+  2. **400 m Aire Libre · 3000 m Obstáculos** (`8:58`, 7,5 vueltas): óvalo plano de 400 m, 8 calles, entorno luminoso (`#ECEEE9`), césped desaturado limpio (`#5C7A5B`), bordillo interior blanco, 4 vallas modeladas en 3D, ría interior con agua azul limpia y botón **«Ver obstáculo»** con cotas reales desde la perspectiva del atleta (91,4 cm rígida, foso de 3,66 m, 28 vallas y 7 rías a `2:59/km`).
   3. **400 m Aire Libre · 5000 m** (`14:58`, 12,5 vueltas): óvalo plano de 400 m al aire libre.
-- **Personalización de superficie en tiempo real**: *Azul Anoeta* (`#1E5EFF`), *Tartán Rojo Clásico* (`#C84B31`), *Azul Olímpico* (`#0284C7`) y *Grafito Técnico* (`#2B303A`).
-- **Comparador visual divulgativo**: el visitante elige 5K o 10K y su tiempo (o un preset rápido); proyección a la prueba elegida con Peter Riegel ($T_2 = T_1 \cdot (D_2 / D_1)^{1.06}$) únicamente como referencia visual de pista. Simulación animada con Play/Pausa, Reiniciar, velocidades (`1x`, `5x`, `15x`), cámaras rápidas, cronómetro, vuelta actual, ventaja en metros y vuelta exacta del doblaje.
-- **Exportación para Stories (9:16)** en Canvas cliente (`1080×1920` PNG) con estética clara On/Nike, color de pista elegido, dato real de la comparativa y firma `@deriman.snt`.
+- **Marcadores de telemetría**: balizas aerodinámicas bajas con anillo luminoso y estela curva dinámica que sigue la trayectoria real de cada corredor por su calle (amarillo/azul para Deriman en calle 1; coral/blanco para el visitante en calle 2).
+- **Personalización de superficie en tiempo real**: `Anoeta` (`#1E5EFF`), `Clásico` (`#C84B31`), `Olímpico` (`#0284C7`) y `Grafito` (`#2B303A`).
+- **Comparador visual con encuadre positivo**: proyección a la prueba elegida con Peter Riegel ($T_2 = T_1 \cdot (D_2 / D_1)^{1.06}$) exclusivamente como referencia visual. Destaca al visitante (`TU SERIE EN ANOETA` o `{NOMBRE} EN PISTA`), su marca proyectada, su perfil sobrio de ritmo (`Nivel Competición`, `Ritmo Sub-4`, `Ritmo Popular Alto`, `Base Popular`) y los metros completados al sonar la meta, dejando diferencia/vueltas como dato técnico secundario.
+- **Exportación para Stories (9:16)** en Canvas cliente (`1080×1920` PNG) con estética editorial On Running, soporte de `navigator.share` con archivo PNG en móvil (respaldo descarga directa) y recompensa social (`@deriman.snt`).
 
 ### 4.4. Resultados (`/resultados`)
 - Hoja oficial clara de marcas verificadas, 6º puesto del Campeonato de España sub-23 2026 y bloque de próximos controles (`Enero 2027 · Valencia · Por confirmar`).

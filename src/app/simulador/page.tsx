@@ -5,7 +5,7 @@ import { SimulatorClient } from "@/components/SimulatorClient";
 export const metadata: Metadata = {
   title: "Pista 3D Interactiva",
   description:
-    "Simulador 3D interactivo de pista corta de 200 m y pista de 400 m con obstáculos para comparar su ritmo en 5K o 10K con las marcas reales de Deriman Santos Santana.",
+    "Simulador 3D interactivo de pista corta de 200 m y pista de 400 m con obstáculos para comparar tu ritmo en 5K o 10K con las marcas reales de Deriman Santos Santana.",
 };
 
 export default function SimuladorPage() {
@@ -16,11 +16,11 @@ export default function SimuladorPage() {
           Pista 3D Interactiva
         </p>
         <h1 className="font-display text-4xl sm:text-5xl font-extrabold uppercase tracking-[0.01em] leading-[0.95] text-text-primary">
-          Comparen su ritmo sobre la pista
+          Compara tu ritmo sobre la pista
         </h1>
         <p className="text-sm sm:text-base text-text-secondary">
-          Giren la cámara con el dedo, cambien la superficie de la pista y vean
-          en directo la diferencia de vueltas frente a mis marcas reales.
+          Pon tu marca, gira la pista con el dedo y mira cómo se siente correr a
+          ritmo de competición.
         </p>
       </section>
 

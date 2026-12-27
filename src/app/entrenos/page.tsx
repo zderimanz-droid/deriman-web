@@ -21,8 +21,8 @@ export default function EntrenosPage() {
           Entrenos clave
         </h1>
         <p className="text-sm sm:text-base leading-relaxed text-text-secondary">
-          Aquí les iré compartiendo sesiones importantes de cada bloque para que
-          vean cómo preparo el fondo y los obstáculos. Lo cuento siempre desde
+          Aquí te iré compartiendo sesiones importantes de cada bloque para que
+          veas cómo preparo el fondo y los obstáculos. Lo cuento siempre desde
           lo que a mí me funciona en pista, nunca como pauta para nadie.
         </p>
       </section>
@@ -111,7 +111,7 @@ export default function EntrenosPage() {
                 href="/simulador"
                 className="inline-flex items-center justify-center rounded-full bg-track-blue px-5 py-2.5 text-sm font-medium text-white hover:opacity-90 transition-opacity"
               >
-                Mientras tanto, prueben la Pista 3D →
+                Mientras tanto, prueba la Pista 3D →
               </Link>
             </div>
           </div>

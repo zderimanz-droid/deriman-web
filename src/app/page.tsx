@@ -21,7 +21,7 @@ export default function HomePage() {
         </h1>
 
         <p className="text-base sm:text-lg leading-relaxed text-text-secondary max-w-xl">
-          Atleta canario de obstáculos entrenando en Valencia. Aquí les comparto
+          Atleta canario de obstáculos entrenando en Valencia. Aquí te comparto
           mis marcas oficiales y cómo se sienten estos ritmos sobre la pista.
         </p>
       </section>
@@ -43,12 +43,12 @@ export default function HomePage() {
               </span>
 
               <h2 className="font-display text-3xl sm:text-4xl font-extrabold uppercase tracking-[0.01em] leading-tight text-text-primary">
-                Elijan pista de 200 m o 400 m y comparen su ritmo con mis marcas
+                Elige pista de 200 m o 400 m y compara tu ritmo con mis marcas
               </h2>
 
               <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
-                Metan su tiempo en 5K o 10K, cambien entre pista cubierta con
-                peralte o 400 m con obstáculos y guarden su comparativa para
+                Mete tu tiempo en 5K o 10K, cambia entre pista cubierta con
+                peralte o 400 m con obstáculos y guarda tu comparativa para
                 Stories.
               </p>
             </div>
@@ -102,7 +102,7 @@ export default function HomePage() {
               Marcas oficiales
             </h2>
             <p className="text-sm text-text-secondary">
-              Toquen cualquier marca para ver su ritmo por vuelta y velocidad real.
+              Toca cualquier marca para ver su ritmo por vuelta y velocidad real.
             </p>
           </div>
         </div>
