@@ -24,7 +24,7 @@ Documento normativo de identidad, tono, dirección visual y arquitectura técnic
 - **Voz cercana en singular (`tú / tu / te`) en español natural de Canarias**:
   - Cuando la web se dirige a una persona navegando en su móvil, usar siempre **singular cercano (`tú / tu / te`)** en español natural de Canarias (por ejemplo: *"Elige tu ritmo"*, *"Toca cualquier marca"*, *"Ver 100 metros a velocidad real"*).
   - **Prohibido** usar `vosotros`, `os`, `vuestro` o conjugaciones de segunda persona del plural peninsular, y evitar el plural frío (`ustedes / elijan / metan`) en botones, etiquetas o inputs individuales.
-  - En `/marcas`, mantener un tono profesional cercano dirigido a marcas y equipos.
+  - En `/colaborar`, mantener un tono profesional cercano dirigido a marcas y equipos.
 - **Perspectiva de atleta (obligatoria — nunca entrenador)**:
   - Deriman habla siempre desde su experiencia como **atleta en activo**, nunca desde el rol de entrenador.
   - **Sí puede** compartir sensaciones, datos reales, aprendizajes de competición y lo que a él le funciona en pista y en su día a día (en español de Canarias, tono cercano y sin dar lecciones).
@@ -67,7 +67,7 @@ Estética deportiva luminosa, limpia, espaciosa y directa, pensada primero para 
 ## 4. Arquitectura V2 (Rutas tipo App)
 
 ### 4.1. Navegación tipo App (`Navbar`)
-- **Barra superior fija y ligera** (una sola fila): `DERIMAN` en tipografía condensada a la izquierda; en escritorio enlaces centrales (`Inicio`, `Ritmos`, `Resultados`, `Entrenos`); a la derecha un botón discreto en píldora para `Marcas` (`/marcas`).
+- **Barra superior fija y ligera** (una sola fila): `DERIMAN` en tipografía condensada a la izquierda; en escritorio enlaces centrales (`Inicio`, `Ritmos`, `Resultados`, `Entrenos`); a la derecha un botón discreto en píldora para `Colaborar` (`/colaborar`).
 - **Barra inferior flotante en móvil**: fija en la base con fondo translúcido claro (`bg-white/90 backdrop-blur-md`), sombra sutil y safe area inferior (`env(safe-area-inset-bottom)`), con 4 pestañas con icono minimalista y etiqueta corta: `Inicio` (`/`), `Ritmos` (`/ritmos`), `Resultados` (`/resultados`) y `Entrenos` (`/entrenos`).
 
 ### 4.2. Portada (`/`)
@@ -89,8 +89,8 @@ Estética deportiva luminosa, limpia, espaciosa y directa, pensada primero para 
 ### 4.5. Entrenos (`/entrenos`)
 - Espacio humano y claro donde se irán publicando entrenamientos clave de cada bloque, manteniendo bloqueados los parciales antes de competir hasta cruzar meta. Preparado para sincronizar con Intervals.icu desde servidor en la siguiente fase (sin exponer GPS ni claves).
 
-### 4.6. Media Kit (`/marcas`)
-- Estética editorial clara orientada a marcas canarias con datos reales verificados: calificación oficial de alto rendimiento, marcas con fecha, demografía (90% España, Las Palmas #1, Valencia #2, 18-34), Stories (`835 views / 87 likes`) y Reel de Anoeta (`14.106 views`, `93,9%` no seguidores, `37,5%` skip rate) con fuente y fecha (`Instagram Insights · Dic 2026`), propuesta abierta en español de Canarias y contacto directo `zderimanz@gmail.com`.
+### 4.6. Dossier de colaboraciones y patrocinio (`/colaborar` + redirección desde `/marcas`)
+- Estética editorial clara abierta a marcas canarias, nacionales e internacionales con datos reales verificados: calificación oficial de alto rendimiento, marcas con fecha, demografía (90% España, Las Palmas #1, Valencia #2, 18-34), Stories (`835 views / 87 likes`) y Reel de Anoeta (`14.106 views`, `93,9%` no seguidores, `37,5%` skip rate) con fuente y fecha (`Instagram Insights · Dic 2026`), propuesta abierta sin paquetes cerrados y contacto directo `zderimanz@gmail.com`.
 
 ---
 

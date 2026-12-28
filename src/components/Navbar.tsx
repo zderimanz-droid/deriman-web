@@ -94,7 +94,7 @@ function NavIcon({ name, active }: { name: NavIconName; active: boolean }) {
 
 export function Navbar() {
   const pathname = usePathname();
-  const isMarcas = pathname === "/marcas";
+  const isColaborar = pathname === "/colaborar";
 
   return (
     <>
@@ -132,15 +132,15 @@ export function Navbar() {
             </nav>
 
             <Link
-              href="/marcas"
-              aria-current={isMarcas ? "page" : undefined}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-medium tracking-[0.02em] border transition-colors ${
-                isMarcas
+              href="/colaborar"
+              aria-current={isColaborar ? "page" : undefined}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-medium tracking-[0.02em] whitespace-nowrap shrink-0 border transition-colors ${
+                isColaborar
                   ? "bg-track-blue text-white border-track-blue"
                   : "bg-white text-text-primary border-border-line hover:border-border-strong"
               }`}
             >
-              Marcas
+              Colaborar
             </Link>
           </div>
         </div>

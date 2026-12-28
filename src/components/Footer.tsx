@@ -36,10 +36,10 @@ export function Footer() {
               </a>
             ))}
             <Link
-              href="/marcas"
+              href="/colaborar"
               className="font-medium text-text-primary hover:text-track-blue transition-colors"
             >
-              Media Kit
+              Colaborar
             </Link>
           </div>
         </div>
