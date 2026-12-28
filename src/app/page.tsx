@@ -26,7 +26,7 @@ export default function HomePage() {
       {/* PÓSTER EDITORIAL A PANTALLA COMPLETA (ABOVE THE FOLD) */}
       <section
         aria-label="Portada editorial"
-        className="relative w-full h-[calc(100svh-64px)] min-h-[540px] md:h-[85svh] md:min-h-[620px] overflow-hidden bg-neutral-950"
+        className="relative w-full h-[calc(100svh-64px-env(safe-area-inset-bottom))] min-h-[480px] md:h-[85svh] md:min-h-[620px] overflow-hidden bg-neutral-950"
       >
         {/* Foto vertical a sangre en móvil (< md) */}
         <Image
@@ -60,15 +60,15 @@ export default function HomePage() {
 
         {/* Degradado oscuro progresivo sobre la mitad inferior */}
         <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-black/85 via-black/45 to-transparent"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[66%] bg-gradient-to-t from-black/90 via-black/55 to-transparent"
           aria-hidden="true"
         />
 
         {/* Consola de ritmo simétrica anclada en la zona del pulgar */}
-        <div className="absolute inset-x-0 bottom-0 z-10 px-4 sm:px-6 pb-5 sm:pb-8">
+        <div className="absolute inset-x-0 bottom-0 z-10 px-4 sm:px-6 pb-3.5 sm:pb-7">
           <div className="mx-auto max-w-5xl">
-            <div className="max-w-lg space-y-3.5">
-              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/80">
+            <div className="max-w-lg space-y-3">
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/90">
                 DERIMAN SANTOS · OBSTÁCULOS Y FONDO
               </p>
 
@@ -97,10 +97,10 @@ export default function HomePage() {
                 ))}
               </div>
 
-              <div className="pt-1 text-center md:text-left">
+              <div className="pt-0.5 text-center md:text-left">
                 <a
                   href="#trayectoria"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-white/75 hover:text-white transition-colors"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-white/85 hover:text-white transition-colors"
                 >
                   Marcas y trayectoria ↓
                 </a>

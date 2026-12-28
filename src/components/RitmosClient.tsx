@@ -87,6 +87,38 @@ function MilestoneIcon({ type }: { type: UrbanMilestone["icon"] }) {
   );
 }
 
+function RunnerSilhouette({
+  color,
+  glowColor,
+}: {
+  color: string;
+  glowColor: string;
+}) {
+  return (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      style={{ filter: `drop-shadow(0 0 6px ${glowColor})` }}
+    >
+      <circle cx="15.5" cy="4.2" r="2.0" fill={color} />
+      <path
+        d="M14.0 7.2L11.0 12.2L15.4 14.1L17.6 19.6M11.0 12.2L7.6 15.0L4.2 17.6M13.7 7.9L16.7 9.7L19.4 8.2M13.2 8.2L9.4 9.5L7.0 11.5"
+        stroke={color}
+        strokeWidth="2.05"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function formatStopwatch(seconds: number): string {
+  return `${seconds.toFixed(2).padStart(5, "0")} s`;
+}
+
 export function RitmosClient() {
   const searchParams = useSearchParams();
   const events = useMemo(() => getRitmosEvents(), []);
@@ -241,6 +273,17 @@ export function RitmosClient() {
 
   const straightFinished = elapsed100m >= max100mTime;
   const sliderValue = PACE_MAX_SECONDS + PACE_MIN_SECONDS - paceSeconds;
+  const isSteeplechase = activeEvent.id === "3000-obs";
+  const straightSegmentsCount = Math.round(activeEvent.distanceMeters / 100);
+  const userMetersAtDerimanFinish = Math.round(
+    (activeEvent.deriman100mSec / user100mSec) * 100,
+  );
+  const straightHeadline =
+    activeEvent.id === "3000-pc"
+      ? `A ${userPaceDisplay} necesitas ${formatDecimalEs(user100mSec, 1)} s para los 100 m. En pista cubierta se pasan en ${formatDecimalEs(activeEvent.deriman100mSec, 1)} s.`
+      : activeEvent.id === "3000-obs"
+        ? `A ${userPaceDisplay} necesitas ${formatDecimalEs(user100mSec, 1)} s para los 100 m. En obstáculos se pasan en ${formatDecimalEs(activeEvent.deriman100mSec, 1)} s con vallas y ría.`
+        : `A ${userPaceDisplay} necesitas ${formatDecimalEs(user100mSec, 1)} s para los 100 m. En el 5.000 se sostienen a ${formatDecimalEs(activeEvent.deriman100mSec, 1)} s.`;
 
   return (
     <div className="space-y-8 sm:space-y-10">
@@ -560,121 +603,297 @@ export function RitmosClient() {
         </div>
       </section>
 
-      {/* BLOQUE 3 — RECTA REAL DE 100 METROS EN TIEMPO REAL (1:1) */}
+      {/* BLOQUE 3 — ESTACIÓN OSCURA DE TELEMETRÍA: RECTA REAL DE 100 M (1:1) */}
       <section
-        aria-label="Recta real de 100 metros"
-        className="rounded-2xl bg-bg-surface border border-border-line p-5 sm:p-8 space-y-6"
+        aria-label="Recta real de 100 metros en tiempo real"
+        className="relative overflow-hidden rounded-2xl bg-[#070B14] border border-white/10 p-5 sm:p-8 shadow-xl shadow-black/15 text-white space-y-6"
       >
-        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-          <div className="space-y-1">
-            <span className="block text-xs font-semibold uppercase tracking-[0.08em] text-track-blue">
-              3 · Tiempo real (1:1)
-            </span>
-            <h2 className="font-display text-3xl sm:text-4xl font-extrabold uppercase text-text-primary leading-none">
-              Recta de 100 metros
+        {/* Resplandores atmosféricos sutiles */}
+        <div
+          className="pointer-events-none absolute -top-28 left-1/2 -translate-x-1/2 h-56 w-[480px] rounded-full bg-[#38BDF8]/12 blur-3xl"
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute -bottom-24 right-0 h-44 w-64 rounded-full bg-[#F59E0B]/8 blur-3xl"
+          aria-hidden="true"
+        />
+
+        {/* Cabecera dinámica + cronómetro digital */}
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+          <div className="space-y-2 max-w-xl">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#38BDF8]">
+                3 · Telemetría 1:1 · Recta de 100 m
+              </span>
+              <span className="rounded-full bg-white/[0.06] border border-white/10 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-white/70">
+                {activeEvent.label}
+              </span>
+            </div>
+
+            <h2 className="text-lg sm:text-xl font-semibold leading-snug text-white">
+              {straightHeadline}
             </h2>
           </div>
 
-          <div className="rounded-xl bg-bg-base border border-border-line px-4 py-2 self-start sm:self-auto">
-            <span className="block text-[10px] uppercase tracking-[0.08em] text-text-muted">
-              Cronómetro real
-            </span>
-            <span className="font-mono text-xl font-semibold text-text-primary">
-              {formatDecimalEs(elapsed100m, 1)} s
+          {/* Cronómetro digital de precisión */}
+          <div className="shrink-0 self-start rounded-xl bg-white/[0.04] border border-white/10 px-4 py-2.5 backdrop-blur-xs">
+            <div className="flex items-center gap-2">
+              <span
+                className={`h-2 w-2 rounded-full transition-colors ${
+                  isRunning100m
+                    ? "bg-[#38BDF8] shadow-[0_0_8px_#38BDF8] animate-pulse"
+                    : straightFinished
+                      ? "bg-[#F59E0B] shadow-[0_0_8px_#F59E0B]"
+                      : "bg-white/30"
+                }`}
+              />
+              <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-white/55">
+                {isRunning100m
+                  ? "En curso"
+                  : straightFinished
+                    ? "Completado"
+                    : "Crono real"}
+              </span>
+            </div>
+            <span className="mt-0.5 block font-mono tabular-nums text-2xl font-semibold tracking-tight text-white">
+              {formatStopwatch(elapsed100m)}
             </span>
           </div>
         </div>
 
-        {/* 3 carriles rectos horizontales (0 m -> 100 m) */}
-        <div className="space-y-4">
-          {[
-            {
-              key: "user",
-              label: handle.trim() || "Tu carril",
-              sub: userPaceDisplay,
-              color: RITMOS_COLORS.user,
-              pct: user100mPct,
-              targetSec: user100mSec,
-              finished: elapsed100m >= user100mSec,
-            },
-            {
-              key: "deriman",
-              label: "Deriman",
-              sub: activeEvent.derimanPaceDisplay,
-              color: RITMOS_COLORS.deriman,
-              pct: deriman100mPct,
-              targetSec: activeEvent.deriman100mSec,
-              finished: elapsed100m >= activeEvent.deriman100mSec,
-            },
-            {
-              key: "elite",
-              label: "Élite mundial",
-              sub: activeEvent.elitePaceDisplay,
-              color: RITMOS_COLORS.elite,
-              pct: elite100mPct,
-              targetSec: activeEvent.elite100mSec,
-              finished: elapsed100m >= activeEvent.elite100mSec,
-            },
-          ].map((lane) => (
-            <div key={lane.key} className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2">
-                  <span
-                    className="h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: lane.color }}
-                  />
-                  <span className="font-semibold text-text-primary">
-                    {lane.label}
-                  </span>
-                  <span className="font-mono text-text-muted">{lane.sub}</span>
-                </div>
+        {/* Escenario de pista con rejilla milimetrada y carriles */}
+        <div className="relative z-10 rounded-xl bg-[#0B1220]/90 border border-white/10 p-3.5 sm:p-5 space-y-4">
+          {/* Regla superior de metros (+ indicador discreto de vallas en obstáculos) */}
+          <div className="relative px-3.5">
+            <div className="flex items-center justify-between font-mono tabular-nums text-[10px] uppercase tracking-[0.06em] text-white/45">
+              <span>0 m</span>
+              <span>25 m</span>
+              <span>50 m</span>
+              <span>75 m</span>
+              <span className="text-[#F59E0B] font-semibold">100 m</span>
+            </div>
 
+            {isSteeplechase ? (
+              <div className="relative h-4 mt-1">
                 <span
-                  className={`font-mono font-semibold ${
-                    lane.finished ? "text-text-primary" : "text-text-muted"
-                  }`}
+                  style={{ left: "35%" }}
+                  className="absolute top-0 -translate-x-1/2 rounded bg-[#F59E0B]/15 border border-[#F59E0B]/35 px-1.5 py-px font-mono text-[9px] text-[#F59E0B] whitespace-nowrap"
                 >
-                  {lane.finished
-                    ? `${formatDecimalEs(lane.targetSec, 1)} s · Meta`
-                    : `${Math.round(lane.pct)} m`}
+                  Valla 91,4 cm
+                </span>
+                <span
+                  style={{ left: "72%" }}
+                  className="absolute top-0 -translate-x-1/2 rounded bg-[#F59E0B]/15 border border-[#F59E0B]/35 px-1.5 py-px font-mono text-[9px] text-[#F59E0B] whitespace-nowrap"
+                >
+                  Valla 91,4 cm
                 </span>
               </div>
+            ) : null}
+          </div>
 
-              <div className="relative h-8 rounded-xl bg-bg-base border border-border-line overflow-hidden">
-                <div className="pointer-events-none absolute inset-y-0 left-1/4 w-px border-l border-dashed border-border-strong/60" />
-                <div className="pointer-events-none absolute inset-y-0 left-1/2 w-px border-l border-dashed border-border-strong/60" />
-                <div className="pointer-events-none absolute inset-y-0 left-3/4 w-px border-l border-dashed border-border-strong/60" />
+          {/* 3 carriles horizontales con silueta SVG + estela degradada luminosa */}
+          <div className="space-y-3.5">
+            {[
+              {
+                key: "user",
+                label: handle.trim() || "Tú",
+                sub: userPaceDisplay,
+                color: "#38BDF8",
+                trailMid: "rgba(56, 189, 248, 0.32)",
+                glow: "rgba(56, 189, 248, 0.65)",
+                pct: user100mPct,
+                targetSec: user100mSec,
+                finished: elapsed100m >= user100mSec,
+              },
+              {
+                key: "deriman",
+                label: "Deriman",
+                sub: activeEvent.derimanPaceDisplay,
+                color: "#F59E0B",
+                trailMid: "rgba(245, 158, 11, 0.32)",
+                glow: "rgba(245, 158, 11, 0.65)",
+                pct: deriman100mPct,
+                targetSec: activeEvent.deriman100mSec,
+                finished: elapsed100m >= activeEvent.deriman100mSec,
+              },
+              {
+                key: "elite",
+                label: "Élite mundial",
+                sub: activeEvent.elitePaceDisplay,
+                color: "#E2E8F0",
+                trailMid: "rgba(226, 232, 240, 0.24)",
+                glow: "rgba(226, 232, 240, 0.55)",
+                pct: elite100mPct,
+                targetSec: activeEvent.elite100mSec,
+                finished: elapsed100m >= activeEvent.elite100mSec,
+              },
+            ].map((lane) => (
+              <div key={lane.key} className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2 text-xs px-0.5">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      style={{
+                        backgroundColor: lane.color,
+                        boxShadow: `0 0 8px ${lane.glow}`,
+                      }}
+                    />
+                    <span className="font-semibold text-white truncate">
+                      {lane.label}
+                    </span>
+                    <span className="font-mono tabular-nums text-[11px] text-white/50">
+                      {lane.sub}
+                    </span>
+                  </div>
 
-                <div
-                  style={{
-                    width: `${lane.pct}%`,
-                    backgroundColor: lane.color,
-                  }}
-                  className="h-full opacity-20"
-                />
+                  <span
+                    className={`shrink-0 font-mono tabular-nums text-xs font-semibold ${
+                      lane.finished ? "text-white" : "text-white/55"
+                    }`}
+                  >
+                    {lane.finished ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <span style={{ color: lane.color }}>
+                          {formatStopwatch(lane.targetSec)}
+                        </span>
+                        <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] uppercase tracking-[0.08em] text-white/80">
+                          Meta
+                        </span>
+                      </span>
+                    ) : (
+                      `${Math.round(lane.pct)} m`
+                    )}
+                  </span>
+                </div>
 
-                <div
-                  style={{
-                    left: `calc(${lane.pct}% - ${lane.pct > 94 ? 14 : 6}px)`,
-                    backgroundColor: lane.color,
-                  }}
-                  className="absolute top-1/2 -translate-y-1/2 h-4 w-4 rounded-full border-2 border-white shadow-xs"
-                />
+                {/* Carril de pista con rejilla y estela */}
+                <div className="relative h-11 rounded-xl bg-white/[0.03] border border-white/10 overflow-hidden px-3.5">
+                  <div className="relative h-full w-full">
+                    {/* Cuartos de recta */}
+                    <div className="pointer-events-none absolute inset-y-0 left-0 w-px bg-white/15" />
+                    <div className="pointer-events-none absolute inset-y-0 left-1/4 w-px border-l border-dashed border-white/10" />
+                    <div className="pointer-events-none absolute inset-y-0 left-1/2 w-px border-l border-dashed border-white/10" />
+                    <div className="pointer-events-none absolute inset-y-0 left-3/4 w-px border-l border-dashed border-white/10" />
+
+                    {/* Línea de meta destacada en 100 m */}
+                    <div className="pointer-events-none absolute inset-y-0 right-0 w-[2px] bg-gradient-to-b from-white/75 via-[#F59E0B] to-white/75" />
+
+                    {/* Marcadores de valla (91,4 cm) en 3.000 m Obstáculos */}
+                    {isSteeplechase ? (
+                      <>
+                        <div
+                          style={{ left: "35%" }}
+                          className="pointer-events-none absolute inset-y-1.5 -translate-x-1/2 flex flex-col items-center justify-between"
+                        >
+                          <span className="h-1 w-2.5 rounded-xs bg-[#F59E0B]/70" />
+                          <span className="w-px flex-1 border-l border-dashed border-[#F59E0B]/35" />
+                          <span className="h-0.5 w-2 rounded-xs bg-[#F59E0B]/50" />
+                        </div>
+                        <div
+                          style={{ left: "72%" }}
+                          className="pointer-events-none absolute inset-y-1.5 -translate-x-1/2 flex flex-col items-center justify-between"
+                        >
+                          <span className="h-1 w-2.5 rounded-xs bg-[#F59E0B]/70" />
+                          <span className="w-px flex-1 border-l border-dashed border-[#F59E0B]/35" />
+                          <span className="h-0.5 w-2 rounded-xs bg-[#F59E0B]/50" />
+                        </div>
+                      </>
+                    ) : null}
+
+                    {/* Estela luminosa de velocidad detrás de la silueta */}
+                    {lane.pct > 0.3 ? (
+                      <div
+                        style={{
+                          width: `${lane.pct}%`,
+                          background: `linear-gradient(90deg, transparent 0%, ${lane.trailMid} 58%, ${lane.color} 100%)`,
+                          filter: `drop-shadow(0 0 6px ${lane.glow})`,
+                        }}
+                        className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 h-3.5 rounded-r-full opacity-75"
+                      />
+                    ) : null}
+
+                    {lane.pct > 0.3 ? (
+                      <div
+                        style={{
+                          width: `${lane.pct}%`,
+                          background: `linear-gradient(90deg, transparent 0%, ${lane.color} 100%)`,
+                        }}
+                        className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 h-[2px] rounded-r-full opacity-95"
+                      />
+                    ) : null}
+
+                    {/* Silueta SVG de corredor en zancada */}
+                    <div
+                      style={{ left: `${lane.pct}%` }}
+                      className="pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
+                    >
+                      <RunnerSilhouette
+                        color={lane.color}
+                        glowColor={lane.glow}
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
-          ))}
-
-          <div className="flex items-center justify-between font-mono text-[10px] text-text-muted px-0.5">
-            <span>0 m</span>
-            <span>25 m</span>
-            <span>50 m</span>
-            <span>75 m</span>
-            <span>100 m</span>
+            ))}
           </div>
         </div>
 
-        {/* Controles */}
-        <div className="flex flex-wrap items-center gap-2.5">
+        {/* Tira inferior de telemetría en vivo (3 micro-indicadores limpios) */}
+        <div className="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div className="rounded-xl bg-white/[0.04] border border-white/10 px-4 py-3">
+            <span className="block font-mono text-[10px] uppercase tracking-[0.08em] text-white/50">
+              Al cruzar Deriman los 100 m
+            </span>
+            <p className="mt-1 text-xs sm:text-sm font-medium text-white">
+              {userMetersAtDerimanFinish >= 100 ? (
+                <>
+                  Tu ritmo ya está en{" "}
+                  <span className="font-mono tabular-nums font-semibold text-[#38BDF8]">
+                    meta (100 m)
+                  </span>
+                </>
+              ) : (
+                <>
+                  Tu ritmo va por el{" "}
+                  <span className="font-mono tabular-nums font-semibold text-[#38BDF8]">
+                    metro {userMetersAtDerimanFinish}
+                  </span>
+                </>
+              )}
+            </p>
+          </div>
+
+          <div className="rounded-xl bg-white/[0.04] border border-white/10 px-4 py-3">
+            <span className="block font-mono text-[10px] uppercase tracking-[0.08em] text-white/50">
+              Escala completa de prueba
+            </span>
+            <p className="mt-1 text-xs sm:text-sm font-medium text-white">
+              <span className="font-mono tabular-nums font-semibold text-[#F59E0B]">
+                ×{straightSegmentsCount} tramos
+              </span>{" "}
+              <span className="text-white/70">de 100 m seguidos</span>
+            </p>
+          </div>
+
+          <div className="rounded-xl bg-white/[0.04] border border-white/10 px-4 py-3">
+            <span className="block font-mono text-[10px] uppercase tracking-[0.08em] text-white/50">
+              Referencia por recta
+            </span>
+            <p className="mt-1 font-mono tabular-nums text-xs sm:text-sm font-semibold text-white">
+              <span className="text-[#38BDF8]">
+                {formatDecimalEs(user100mSec, 1)} s
+              </span>
+              <span className="text-white/35 mx-1.5">vs</span>
+              <span className="text-[#F59E0B]">
+                {formatDecimalEs(activeEvent.deriman100mSec, 1)} s
+              </span>
+            </p>
+          </div>
+        </div>
+
+        {/* Controles limpios */}
+        <div className="relative z-10 flex flex-wrap items-center gap-2.5 pt-1">
           <button
             type="button"
             onClick={() => {
@@ -686,29 +905,25 @@ export function RitmosClient() {
                 setIsRunning100m((prev) => !prev);
               }
             }}
-            className="rounded-full bg-track-blue px-5 py-2.5 text-xs sm:text-sm font-semibold text-white hover:opacity-90 transition-opacity"
+            className="rounded-full bg-[#38BDF8] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#070B14] hover:bg-[#5ccbfd] transition-colors"
           >
             {isRunning100m
               ? "Pausar"
               : straightFinished
-                ? "Repetir 100 metros"
+                ? "Repetir 100 m"
                 : elapsed100m > 0
                   ? "Continuar"
-                  : "Ver 100 metros a velocidad real"}
+                  : "Lanzar 100 m en tiempo real"}
           </button>
 
           <button
             type="button"
             onClick={resetStraight}
-            className="rounded-full bg-bg-base border border-border-line px-4 py-2.5 text-xs sm:text-sm font-medium text-text-primary hover:border-border-strong transition-colors"
+            className="rounded-full bg-white/[0.06] border border-white/15 px-4 py-2.5 text-xs sm:text-sm font-medium text-white/85 hover:bg-white/[0.12] transition-colors"
           >
             Reiniciar
           </button>
         </div>
-
-        <p className="text-xs sm:text-sm text-text-secondary pt-2 border-t border-border-line">
-          {activeEvent.straightContext}
-        </p>
       </section>
 
       {/* BLOQUE 4 — TARJETA EDITORIAL 9:16 (ÚNICA SALIDA PRINCIPAL) */}

@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import {
+  formatDecimalEs,
   formatPacePerKm,
   formatSpeedKmh,
   formatSplitSeconds,
@@ -30,6 +31,22 @@ function getTabLabel(mark: RaceResult): string {
   return `${mark.event} · ${mark.timeDisplay ?? ""}`;
 }
 
+function getTelemetryPill(mark: RaceResult, lapLength: number): string {
+  const distanceMeters = mark.distanceMeters ?? 3000;
+  const laps = distanceMeters / lapLength;
+  const lapsLabel = Number.isInteger(laps)
+    ? `${laps} vueltas`
+    : `${formatDecimalEs(laps, 1)} vueltas`;
+
+  if (mark.id === "3000m-obstaculos-pb") {
+    return `400 m · 28 vallas · 7 rías`;
+  }
+  if (mark.environment === "short-track") {
+    return `200 m PC · ${lapsLabel}`;
+  }
+  return `400 m AL · ${lapsLabel}`;
+}
+
 export function InteractiveMarks({
   marks,
   markPhotos = {},
@@ -54,34 +71,45 @@ export function InteractiveMarks({
   );
   const querySlug = getRitmosQuerySlugForResult(activeMark.id);
   const photo = markPhotos[activeMark.id];
+  const telemetryPill = getTelemetryPill(activeMark, lapLength);
 
   return (
     <div className="rounded-2xl bg-bg-surface border border-border-line overflow-hidden">
-      {/* Selector de pestañas limpias */}
-      <div
-        role="tablist"
-        aria-label="Selector de marcas oficiales"
-        className="flex flex-wrap gap-1.5 p-3 sm:p-4 border-b border-border-line bg-bg-base/70"
-      >
-        {marks.map((mark) => {
-          const isSelected = mark.id === activeMark.id;
-          return (
-            <button
-              key={mark.id}
-              type="button"
-              role="tab"
-              aria-selected={isSelected}
-              onClick={() => setSelectedId(mark.id)}
-              className={`rounded-full px-3.5 py-2 font-mono text-xs font-semibold transition-colors ${
-                isSelected
-                  ? "bg-text-primary text-white"
-                  : "bg-bg-surface text-text-secondary border border-border-line hover:text-text-primary hover:border-border-strong"
-              }`}
-            >
-              {getTabLabel(mark)}
-            </button>
-          );
-        })}
+      {/* Cabecera de pestañas + píldora técnica */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 p-3 sm:p-4 border-b border-border-line bg-bg-base/70">
+        <div
+          role="tablist"
+          aria-label="Selector de marcas oficiales"
+          className="flex flex-wrap gap-1.5"
+        >
+          {marks.map((mark) => {
+            const isSelected = mark.id === activeMark.id;
+            return (
+              <button
+                key={mark.id}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                onClick={() => setSelectedId(mark.id)}
+                className={`rounded-full px-3.5 py-2 font-mono tabular-nums text-xs font-semibold transition-colors ${
+                  isSelected
+                    ? "bg-[#070B14] text-white"
+                    : "bg-bg-surface text-text-secondary border border-border-line hover:text-text-primary hover:border-border-strong"
+                }`}
+              >
+                {getTabLabel(mark)}
+              </button>
+            );
+          })}
+        </div>
+
+        <span className="inline-flex items-center gap-2 self-start sm:self-auto rounded-full bg-[#070B14] px-3 py-1 font-mono tabular-nums text-[11px] font-medium uppercase tracking-[0.06em] text-white/85">
+          <span
+            className="h-1.5 w-1.5 rounded-full"
+            style={{ backgroundColor: isMmp ? "#F59E0B" : "#38BDF8" }}
+          />
+          {telemetryPill}
+        </span>
       </div>
 
       {/* Contenido de la marca activa */}
@@ -96,11 +124,11 @@ export function InteractiveMarks({
         <div className={photo ? "md:col-span-7 space-y-5" : "space-y-5"}>
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-medium uppercase tracking-[0.08em] text-text-secondary">
+              <span className="font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-text-muted">
                 {activeMark.event}
               </span>
               {isMmp ? (
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-chrono-yellow text-text-primary font-mono text-[11px] font-semibold tracking-[0.08em]">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-chrono-yellow text-text-primary font-mono tabular-nums text-[11px] font-semibold tracking-[0.08em]">
                   MMP
                 </span>
               ) : activeMark.highlights[0] ? (
@@ -114,7 +142,7 @@ export function InteractiveMarks({
               <span className="font-display text-6xl sm:text-7xl font-extrabold leading-none tracking-tight text-text-primary">
                 {activeMark.timeDisplay}
               </span>
-              <span className="font-mono text-base font-semibold text-track-blue">
+              <span className="font-mono tabular-nums text-base font-semibold text-track-blue">
                 {pace} · {speedKmh}
               </span>
             </div>
@@ -134,36 +162,50 @@ export function InteractiveMarks({
             </p>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div className="rounded-xl bg-bg-base p-3">
-              <span className="block text-[11px] text-text-muted">Ritmo</span>
-              <span className="font-mono text-sm font-semibold text-text-primary">
-                {pace}
+          {/* Ficha oficial de parciales con divisores finos */}
+          <div className="rounded-xl border border-border-line bg-bg-base/75 overflow-hidden">
+            <div className="flex items-center justify-between px-3.5 py-2 border-b border-border-line bg-bg-surface/70">
+              <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-text-muted">
+                Desglose técnico oficial
+              </span>
+              <span className="font-mono tabular-nums text-[10px] text-text-muted">
+                {distanceMeters.toLocaleString("es-ES")} m
               </span>
             </div>
-            <div className="rounded-xl bg-bg-base p-3">
-              <span className="block text-[11px] text-text-muted">
-                Velocidad
-              </span>
-              <span className="font-mono text-sm font-semibold text-text-primary">
-                {speedKmh}
-              </span>
-            </div>
-            <div className="rounded-xl bg-bg-base p-3">
-              <span className="block text-[11px] text-text-muted">
-                Cada 100 m
-              </span>
-              <span className="font-mono text-sm font-semibold text-text-primary">
-                {split100}
-              </span>
-            </div>
-            <div className="rounded-xl bg-bg-base p-3">
-              <span className="block text-[11px] text-text-muted">
-                Vuelta ({lapLength} m)
-              </span>
-              <span className="font-mono text-sm font-semibold text-text-primary">
-                {splitLap}
-              </span>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 divide-x divide-border-line">
+              <div className="p-3 sm:p-3.5">
+                <span className="block font-mono text-[10px] uppercase tracking-[0.06em] text-text-muted">
+                  Ritmo / km
+                </span>
+                <span className="mt-0.5 block font-mono tabular-nums text-sm font-semibold text-text-primary">
+                  {pace}
+                </span>
+              </div>
+              <div className="p-3 sm:p-3.5">
+                <span className="block font-mono text-[10px] uppercase tracking-[0.06em] text-text-muted">
+                  Velocidad
+                </span>
+                <span className="mt-0.5 block font-mono tabular-nums text-sm font-semibold text-text-primary">
+                  {speedKmh}
+                </span>
+              </div>
+              <div className="p-3 sm:p-3.5">
+                <span className="block font-mono text-[10px] uppercase tracking-[0.06em] text-text-muted">
+                  Paso 100 m
+                </span>
+                <span className="mt-0.5 block font-mono tabular-nums text-sm font-semibold text-text-primary">
+                  {split100}
+                </span>
+              </div>
+              <div className="p-3 sm:p-3.5">
+                <span className="block font-mono text-[10px] uppercase tracking-[0.06em] text-text-muted">
+                  Vuelta {lapLength} m
+                </span>
+                <span className="mt-0.5 block font-mono tabular-nums text-sm font-semibold text-text-primary">
+                  {splitLap}
+                </span>
+              </div>
             </div>
           </div>
 
