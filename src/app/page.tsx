@@ -4,6 +4,13 @@ import { InteractiveMarks } from "@/components/InteractiveMarks";
 import { athleteData } from "@/lib/athlete";
 import { getMarkPhotoMap, getMediaSlot } from "@/lib/media";
 
+const HERO_PACE_PILLS = [
+  { label: "6:00/km", href: "/ritmos?ritmo=6:00" },
+  { label: "5:00/km", href: "/ritmos?ritmo=5:00" },
+  { label: "4:15/km", href: "/ritmos?ritmo=4:15" },
+  { label: "Otro ritmo →", href: "/ritmos" },
+] as const;
+
 export default function HomePage() {
   const { profile, raceResults, upcomingControls } = athleteData;
   const featuredMarks = raceResults.filter((item) => item.featuredOnHome);
@@ -12,16 +19,16 @@ export default function HomePage() {
   const markPhotos = getMarkPhotoMap();
 
   return (
-    <main className="mx-auto max-w-5xl px-4 sm:px-6 pt-10 sm:pt-16 pb-10 space-y-12 sm:space-y-16">
-      {/* HERO MINIMALISTA */}
+    <main className="mx-auto max-w-5xl px-4 sm:px-6 pt-8 sm:pt-14 pb-10 space-y-12 sm:space-y-16">
+      {/* HERO MINIMALISTA + INTERACCIÓN DE PULGAR EN LOS PRIMEROS 5 SEGUNDOS */}
       <section
         className={
           heroPhoto
-            ? "grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center"
+            ? "grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center"
             : "space-y-5 max-w-3xl"
         }
       >
-        <div className={heroPhoto ? "lg:col-span-7 space-y-5" : "space-y-5"}>
+        <div className={heroPhoto ? "lg:col-span-7 space-y-4" : "space-y-5"}>
           <p className="text-xs sm:text-sm font-medium text-text-secondary tracking-[0.02em]">
             {profile.primaryEvent} · {profile.category} · Gran Canaria /{" "}
             {profile.trainingBase} · {profile.club}
@@ -31,24 +38,35 @@ export default function HomePage() {
             DERIMAN SANTOS
           </h1>
 
-          <p className="text-base sm:text-lg leading-relaxed text-text-secondary max-w-xl">
+          <p className="text-sm sm:text-lg leading-relaxed text-text-secondary max-w-xl">
             Atleta canario de obstáculos entrenando en Valencia. Aquí te
             comparto mis marcas oficiales y cómo se sienten estos ritmos sobre
             la pista.
           </p>
 
-          {/* Acceso directo discreto visible sin scroll en móvil */}
-          <div className="pt-1">
-            <Link
-              href="/ritmos"
-              className="inline-flex items-center gap-2 rounded-full bg-bg-surface border border-border-line px-4 py-2 text-xs sm:text-sm font-medium text-text-primary hover:border-track-blue hover:text-track-blue transition-colors"
-            >
-              <span
-                className="h-2 w-2 rounded-full bg-track-blue shrink-0"
-                aria-hidden="true"
-              />
-              <span>¿A cuánto va la pista? Tradúcelo a tu ritmo →</span>
-            </Link>
+          {/* Micro-bloque compacto de pulgar visible sin scroll antes de la foto */}
+          <div className="pt-1 space-y-2">
+            <p className="text-xs font-medium text-text-primary">
+              ¿A qué ritmo corres? Compáralo con la pista:
+            </p>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {HERO_PACE_PILLS.map((pill) => {
+                const isOther = pill.href === "/ritmos";
+                return (
+                  <Link
+                    key={pill.label}
+                    href={pill.href}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                      isOther
+                        ? "bg-track-blue text-white hover:opacity-90"
+                        : "bg-bg-surface border border-border-line font-mono text-text-primary hover:border-track-blue hover:text-track-blue"
+                    }`}
+                  >
+                    {pill.label}
+                  </Link>
+                );
+              })}
+            </div>
           </div>
         </div>
 
@@ -76,85 +94,33 @@ export default function HomePage() {
         ) : null}
       </section>
 
-      {/* TARJETA PROTAGONISTA -> TRADUCTOR DE RITMOS */}
-      <section aria-label="Acceso al traductor de ritmos">
-        <Link
-          href="/ritmos"
-          className="group block rounded-2xl bg-bg-surface border border-border-line p-6 sm:p-9 hover:border-track-blue transition-colors"
-        >
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-            <div className="space-y-3 max-w-xl">
-              <span className="inline-flex items-center gap-2 rounded-full bg-bg-base px-3 py-1 text-xs font-medium text-track-blue">
-                <span
-                  className="h-2 w-2 rounded-full bg-track-blue"
-                  aria-hidden="true"
-                />
-                Traductor de Ritmos
-              </span>
-
-              <h2 className="font-display text-3xl sm:text-4xl font-extrabold uppercase tracking-[0.01em] leading-tight text-text-primary">
-                ¿A qué velocidad corres tú... y a cuánto va la pista?
-              </h2>
-
-              <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
-                Traduce tu ritmo a referencias cotidianas de la calle, observa
-                100 metros en tiempo real y descarga tu tarjeta para Stories.
-              </p>
-            </div>
-
-            <div className="flex flex-col sm:flex-row md:flex-col items-start sm:items-center md:items-end gap-4 shrink-0">
-              <div className="rounded-xl bg-bg-base px-4 py-3 border border-border-line w-36 space-y-2">
-                <div className="flex items-center justify-between font-mono text-[10px] text-text-muted">
-                  <span>5</span>
-                  <span>20</span>
-                  <span>25 km/h</span>
-                </div>
-                <div className="relative h-2 rounded-full bg-bg-subtle">
-                  <span className="absolute left-[35%] top-1/2 -translate-y-1/2 h-3 w-3 rounded-full bg-track-blue border border-white" />
-                  <span className="absolute left-[82%] top-1/2 -translate-y-1/2 h-2.5 w-2.5 rounded-full bg-[#D99B00] border border-white" />
-                  <span className="absolute left-[96%] top-1/2 -translate-y-1/2 h-2.5 w-2.5 rounded-full bg-text-primary border border-white" />
-                </div>
-              </div>
-
-              <span className="inline-flex items-center justify-center rounded-full bg-track-blue px-5 py-2.5 text-sm font-medium text-white group-hover:opacity-90 transition-opacity">
-                Abrir Ritmos →
-              </span>
-            </div>
-          </div>
-        </Link>
-      </section>
-
-      {/* MARCAS INTERACTIVAS */}
-      <section aria-label="Marcas personales oficiales" className="space-y-5">
-        <div className="flex items-end justify-between gap-4">
-          <div className="space-y-1">
-            <h2 className="font-display text-2xl sm:text-3xl font-extrabold uppercase tracking-[0.01em] text-text-primary">
-              Marcas oficiales
-            </h2>
-            <p className="text-sm text-text-secondary">
-              Toca cualquier marca para ver su ritmo por vuelta y velocidad real.
-            </p>
-          </div>
+      {/* MARCAS OFICIALES EN UN ÚNICO MÓDULO CON PESTAÑAS */}
+      <section aria-label="Marcas personales oficiales" className="space-y-4">
+        <div className="space-y-1">
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold uppercase tracking-[0.01em] text-text-primary">
+            Marcas oficiales
+          </h2>
+          <p className="text-sm text-text-secondary">
+            Cambia de pestaña para ver cada prueba, su ritmo real y su foto en
+            pista.
+          </p>
         </div>
 
         <InteractiveMarks marks={featuredMarks} markPhotos={markPhotos} />
       </section>
 
-      {/* ACCESOS RÁPIDOS LIMPIOS */}
-      <section
-        aria-label="Accesos rápidos"
-        className="grid grid-cols-1 sm:grid-cols-2 gap-4"
-      >
+      {/* ÚNICA SALIDA LÓGICA PRINCIPAL AL FINAL DE LA PORTADA */}
+      <section aria-label="Continuar a resultados">
         <Link
           href="/resultados"
-          className="group rounded-2xl bg-bg-surface border border-border-line p-6 hover:border-border-strong transition-colors flex flex-col justify-between gap-4"
+          className="group rounded-2xl bg-bg-surface border border-border-line p-6 sm:p-7 hover:border-border-strong transition-colors flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
         >
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <span className="text-xs font-medium text-text-muted">
-              Competición
+              Historial y galería en pista
             </span>
-            <h3 className="font-display text-2xl font-extrabold uppercase text-text-primary">
-              Resultados y controles
+            <h3 className="font-display text-2xl sm:text-3xl font-extrabold uppercase text-text-primary">
+              Resultados, próximos controles y fotos
             </h3>
             <p className="text-sm text-text-secondary">
               Marcas verificadas, 6º puesto en el Nacional sub-23 2026
@@ -163,29 +129,8 @@ export default function HomePage() {
                 : "."}
             </p>
           </div>
-          <span className="text-sm font-medium text-track-blue group-hover:underline">
+          <span className="shrink-0 inline-flex items-center justify-center rounded-full bg-text-primary px-5 py-2.5 text-xs sm:text-sm font-semibold text-white group-hover:opacity-90 transition-opacity self-start sm:self-auto">
             Ver resultados →
-          </span>
-        </Link>
-
-        <Link
-          href="/entrenos"
-          className="group rounded-2xl bg-bg-surface border border-border-line p-6 hover:border-border-strong transition-colors flex flex-col justify-between gap-4"
-        >
-          <div className="space-y-1.5">
-            <span className="text-xs font-medium text-text-muted">
-              Día a día en pista
-            </span>
-            <h3 className="font-display text-2xl font-extrabold uppercase text-text-primary">
-              Entrenos clave
-            </h3>
-            <p className="text-sm text-text-secondary">
-              Sensaciones y sesiones reales de cada bloque, con parciales
-              guardados hasta cruzar meta en competición.
-            </p>
-          </div>
-          <span className="text-sm font-medium text-track-blue group-hover:underline">
-            Ver entrenos →
           </span>
         </Link>
       </section>

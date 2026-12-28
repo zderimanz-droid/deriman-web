@@ -76,3 +76,11 @@ export function getRitmosEventForResult(resultId: string): RitmosEventId {
   if (resultId === "5000m-pb") return "5000-al";
   return "3000-pc";
 }
+
+export function getRitmosQuerySlugForResult(
+  resultId: string,
+): "3000pc" | "obstaculos" | "5000" {
+  if (resultId === "3000m-obstaculos-pb") return "obstaculos";
+  if (resultId === "5000m-pb") return "5000";
+  return "3000pc";
+}

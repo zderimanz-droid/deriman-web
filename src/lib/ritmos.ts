@@ -217,3 +217,33 @@ export function getRitmosEvents(): RitmosEventSpec[] {
 export function formatKmhLabel(kmh: number): string {
   return `${formatDecimalEs(kmh, 1)} km/h`;
 }
+
+/**
+ * Parsea el parámetro ?prueba= tolerando slugs cortos y antiguos.
+ */
+export function parsePruebaQueryParam(raw: string | null): RitmosEventId {
+  if (!raw) return "3000-pc";
+  const norm = raw.trim().toLowerCase();
+  if (norm === "obstaculos" || norm === "3000-obs" || norm === "3000obs") {
+    return "3000-obs";
+  }
+  if (norm === "5000" || norm === "5000-al" || norm === "5000m") {
+    return "5000-al";
+  }
+  return "3000-pc";
+}
+
+/**
+ * Parsea el parámetro ?ritmo=M:SS (ej. "5:00", "4:15", "6:00") dentro del rango 2:45–7:30.
+ */
+export function parseRitmoQueryParam(raw: string | null): number | null {
+  if (!raw) return null;
+  const cleaned = raw.trim().replace(/\/km$/i, "");
+  const match = cleaned.match(/^(\d):([0-5]\d)$/);
+  if (!match) return null;
+  const mins = Number(match[1]);
+  const secs = Number(match[2]);
+  const total = mins * 60 + secs;
+  if (total < PACE_MIN_SECONDS || total > PACE_MAX_SECONDS) return null;
+  return total;
+}

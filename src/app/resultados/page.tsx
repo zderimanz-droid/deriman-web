@@ -4,7 +4,7 @@ import { EditorialGallery } from "@/components/EditorialGallery";
 import {
   athleteData,
   formatPacePerKm,
-  getRitmosEventForResult,
+  getRitmosQuerySlugForResult,
 } from "@/lib/athlete";
 import { getResultsGalleryPhotos } from "@/lib/media";
 import type { RaceResult } from "@/types/athlete";
@@ -119,7 +119,7 @@ export default function ResultadosPage() {
                       <td className="py-4 px-5 text-right">
                         {result.featuredOnHome ? (
                           <Link
-                            href={`/ritmos?prueba=${getRitmosEventForResult(result.id)}`}
+                            href={`/ritmos?prueba=${getRitmosQuerySlugForResult(result.id)}`}
                             className="text-xs font-medium text-track-blue hover:underline"
                           >
                             Ver ritmo →

@@ -66,8 +66,8 @@ function drawWrappedText(
 }
 
 /**
- * Dibuja la tarjeta editorial 9:16 (1080x1920) sobre un Canvas existente
- * para vista previa en vivo o descarga PNG de alta resolución.
+ * Dibuja la tarjeta editorial 9:16 (1080x1920) con márgenes seguros para Stories,
+ * sin solapamientos en iOS y con distribución vertical equilibrada.
  */
 export function drawRitmosStoryCard(
   canvas: HTMLCanvasElement,
@@ -85,107 +85,115 @@ export function drawRitmosStoryCard(
   ctx.fillStyle = "#F6F6F3";
   ctx.fillRect(0, 0, width, height);
 
-  // Línea superior editorial azul pista (#1E5EFF)
+  // Franja superior azul pista (#1E5EFF)
   ctx.fillStyle = RITMOS_COLORS.user;
   ctx.fillRect(0, 0, width, 18);
 
-  // Cabecera
+  // Cabecera con margen seguro superior para la UI de Stories
   ctx.fillStyle = "#5A606B";
   ctx.font = '600 28px "Inter", system-ui, sans-serif';
-  ctx.fillText("ESCALA REAL DE VELOCIDAD", 84, 134);
+  ctx.fillText("ESCALA REAL DE VELOCIDAD", 84, 158);
 
-  // Pastilla prueba seleccionada a la derecha
+  // Pastilla de prueba seleccionada a la derecha
   ctx.font = '600 26px "JetBrains Mono", monospace';
   const eventBadge = payload.event.label.toUpperCase();
   const badgeW = ctx.measureText(eventBadge).width + 52;
-  drawRoundedRect(ctx, width - 84 - badgeW, 92, badgeW, 56, 28);
+  drawRoundedRect(ctx, width - 84 - badgeW, 116, badgeW, 58, 29);
   ctx.fillStyle = "#FFFFFF";
   ctx.fill();
   ctx.strokeStyle = "#E6E6E1";
   ctx.lineWidth = 2.5;
   ctx.stroke();
   ctx.fillStyle = "#0B0D10";
-  ctx.fillText(eventBadge, width - 84 - badgeW + 26, 129);
+  ctx.fillText(eventBadge, width - 84 - badgeW + 26, 154);
 
   // Título principal
   ctx.fillStyle = "#0B0D10";
-  ctx.font = '800 96px "Barlow Condensed", "Arial Narrow", sans-serif';
-  ctx.fillText("MI RITMO EN ESCALA REAL", 84, 258);
+  ctx.font = '800 98px "Barlow Condensed", "Arial Narrow", sans-serif';
+  ctx.fillText("MI RITMO EN ESCALA REAL", 84, 286);
 
-  // Handle del usuario si lo escribió
+  // Handle opcional del usuario
   const cleanHandle = payload.handle.trim();
   if (cleanHandle) {
     ctx.font = '700 34px "JetBrains Mono", monospace';
-    const handleText = cleanHandle.startsWith("@")
-      ? cleanHandle
-      : cleanHandle;
-    const hW = ctx.measureText(handleText).width + 48;
-    drawRoundedRect(ctx, 84, 294, hW, 62, 31);
+    const hW = ctx.measureText(cleanHandle).width + 52;
+    drawRoundedRect(ctx, 84, 322, hW, 64, 32);
     ctx.fillStyle = RITMOS_COLORS.user;
     ctx.fill();
     ctx.fillStyle = "#FFFFFF";
-    ctx.fillText(handleText, 108, 336);
+    ctx.fillText(cleanHandle, 110, 365);
   }
 
-  // Tarjeta protagonista del usuario
-  const userCardY = cleanHandle ? 402 : 340;
-  drawRoundedRect(ctx, 84, userCardY, width - 168, 492, 38);
+  // TARJETA 1 — PROTAGONISMO DEL USUARIO (5:00/km en línea propia + km/h · 100 m debajo)
+  const userCardY = cleanHandle ? 426 : 362;
+  const userCardH = cleanHandle ? 560 : 590;
+  drawRoundedRect(ctx, 84, userCardY, width - 168, userCardH, 40);
   ctx.fillStyle = "#FFFFFF";
   ctx.fill();
   ctx.strokeStyle = "#E6E6E1";
   ctx.lineWidth = 3;
   ctx.stroke();
 
-  // Indicador "TÚ" en el color exacto de la regla
+  // Etiqueta superior
   ctx.beginPath();
-  ctx.arc(146, userCardY + 64, 11, 0, Math.PI * 2);
+  ctx.arc(146, userCardY + 68, 11, 0, Math.PI * 2);
   ctx.fillStyle = RITMOS_COLORS.user;
   ctx.fill();
 
   ctx.fillStyle = RITMOS_COLORS.user;
   ctx.font = '700 28px "Inter", system-ui, sans-serif';
-  ctx.fillText("TU RITMO HABITUAL", 174, userCardY + 74);
+  ctx.fillText("TU RITMO HABITUAL", 174, userCardY + 78);
 
-  // Ritmo gigante min/km
+  // Línea 1: Ritmo gigante protagonista (en su propia fila, cero colisión)
   ctx.fillStyle = "#0B0D10";
-  ctx.font = '800 176px "Barlow Condensed", "Arial Narrow", sans-serif';
-  ctx.fillText(payload.userPaceDisplay, 132, userCardY + 252);
+  ctx.font = '800 188px "Barlow Condensed", "Arial Narrow", sans-serif';
+  ctx.fillText(payload.userPaceDisplay, 132, userCardY + 258);
 
-  // Velocidad km/h y paso 100 m a la derecha
+  // Línea 2: 12,0 km/h · 30,0 s / 100 m debajo con aire generoso
+  const subLineY = userCardY + 334;
   const kmhStr = `${formatDecimalEs(payload.userKmh, 1)} km/h`;
-  ctx.fillStyle = RITMOS_COLORS.user;
-  ctx.font = '700 54px "JetBrains Mono", monospace';
-  const kmhW = ctx.measureText(kmhStr).width;
-  ctx.fillText(kmhStr, width - 132 - kmhW, userCardY + 190);
-
+  const sepStr = "  ·  ";
   const splitStr = `${formatDecimalEs(payload.user100mSec, 1)} s / 100 m`;
-  ctx.fillStyle = "#5A606B";
-  ctx.font = '600 32px "JetBrains Mono", monospace';
-  const splitW = ctx.measureText(splitStr).width;
-  ctx.fillText(splitStr, width - 132 - splitW, userCardY + 246);
+
+  ctx.font = '700 44px "JetBrains Mono", monospace';
+  ctx.fillStyle = RITMOS_COLORS.user;
+  ctx.fillText(kmhStr, 132, subLineY);
+  const kmhW = ctx.measureText(kmhStr).width;
+
+  ctx.fillStyle = "#8C939E";
+  ctx.fillText(sepStr, 132 + kmhW, subLineY);
+  const sepW = ctx.measureText(sepStr).width;
+
+  ctx.fillStyle = "#0B0D10";
+  ctx.font = '600 40px "JetBrains Mono", monospace';
+  ctx.fillText(splitStr, 132 + kmhW + sepW, subLineY);
 
   // Separador y equivalencia cotidiana positiva
+  const dividerY = userCardY + 382;
   ctx.fillStyle = "#E6E6E1";
-  ctx.fillRect(132, userCardY + 298, width - 264, 2);
+  ctx.fillRect(132, dividerY, width - 264, 2);
 
   ctx.fillStyle = "#0B0D10";
-  ctx.font = '700 36px "Inter", system-ui, sans-serif';
-  ctx.fillText(payload.equivalenceTitle, 132, userCardY + 358);
+  ctx.font = '700 38px "Inter", system-ui, sans-serif';
+  ctx.fillText(payload.equivalenceTitle, 132, dividerY + 62);
 
   ctx.fillStyle = "#5A606B";
-  ctx.font = '400 28px "Inter", system-ui, sans-serif';
+  ctx.font = '400 30px "Inter", system-ui, sans-serif';
   drawWrappedText(
     ctx,
     payload.equivalenceDescription,
     132,
-    userCardY + 406,
+    dividerY + 114,
     width - 264,
-    38,
+    42,
   );
 
-  // Tarjeta de Mini-Regla Urbana (5 -> 25 km/h) con colores idénticos
-  const rulerCardY = userCardY + 536;
-  drawRoundedRect(ctx, 84, rulerCardY, width - 168, 636, 38);
+  // TARJETA 2 — MINI-REGLA URBANA (5 -> 25 KM/H) EQUILIBRADA VERTICALMENTE
+  const rulerCardY = userCardY + userCardH + 38;
+  const footerY = 1806;
+  const rulerCardH = footerY - 82 - rulerCardY;
+
+  drawRoundedRect(ctx, 84, rulerCardY, width - 168, rulerCardH, 40);
   ctx.fillStyle = "#FFFFFF";
   ctx.fill();
   ctx.strokeStyle = "#E6E6E1";
@@ -193,31 +201,31 @@ export function drawRitmosStoryCard(
   ctx.stroke();
 
   ctx.fillStyle = "#0B0D10";
-  ctx.font = '800 44px "Barlow Condensed", "Arial Narrow", sans-serif';
+  ctx.font = '800 46px "Barlow Condensed", "Arial Narrow", sans-serif';
   ctx.fillText(
     `ESCALA 5 — 25 KM/H · ${payload.event.label.toUpperCase()}`,
     132,
-    rulerCardY + 76,
+    rulerCardY + 82,
   );
 
   const barX = 136;
   const barW = width - 272;
-  const barY = rulerCardY + 236;
+  const barY = rulerCardY + 230;
 
   // Barra base limpia
-  drawRoundedRect(ctx, barX, barY, barW, 20, 10);
+  drawRoundedRect(ctx, barX, barY, barW, 22, 11);
   ctx.fillStyle = "#ECECE6";
   ctx.fill();
 
-  // Marcas de escala 5, 10, 15, 20, 25
-  ctx.font = '500 22px "JetBrains Mono", monospace';
+  // Ticks limpios debajo de la barra (5, 10, 15, 20, 25) sin ningún texto superpuesto
+  ctx.font = '500 24px "JetBrains Mono", monospace';
   ctx.fillStyle = "#767D89";
   for (const tick of [5, 10, 15, 20, 25]) {
     const tx = barX + (kmhToRulerPct(tick) / 100) * barW;
-    ctx.fillRect(tx - 1, barY + 26, 2, 10);
+    ctx.fillRect(tx - 1, barY + 28, 2, 12);
     const tLabel = `${tick}`;
     const tw = ctx.measureText(tLabel).width;
-    ctx.fillText(tLabel, tx - tw / 2, barY + 62);
+    ctx.fillText(tLabel, tx - tw / 2, barY + 68);
   }
 
   // Hito Patinete (20 km/h)
@@ -226,60 +234,60 @@ export function drawRitmosStoryCard(
   ctx.lineWidth = 2.5;
   ctx.setLineDash([6, 6]);
   ctx.beginPath();
-  ctx.moveTo(scooterX, barY - 68);
-  ctx.lineTo(scooterX, barY + 20);
+  ctx.moveTo(scooterX, barY - 62);
+  ctx.lineTo(scooterX, barY + 22);
   ctx.stroke();
   ctx.setLineDash([]);
 
+  // Comprueba cercanía para evitar cualquier solapamiento de etiquetas sobre la barra
+  const userNearScooter = Math.abs(payload.userKmh - 20) < 2.5;
+  const userNearElite = Math.abs(payload.userKmh - payload.event.eliteKmh) < 2.5;
+  const showFloatingUserLabel = !userNearScooter && !userNearElite;
+
+  // Etiqueta Patinete 20 km/h (arriba en fila superior)
   ctx.fillStyle = RITMOS_COLORS.urban;
-  ctx.font = '600 22px "Inter", system-ui, sans-serif';
+  ctx.font = '600 23px "Inter", system-ui, sans-serif';
   const scLabel = "Patinete 20 km/h";
   const scW = ctx.measureText(scLabel).width;
-  ctx.fillText(scLabel, scooterX - scW / 2, barY - 82);
+  ctx.fillText(scLabel, scooterX - scW / 2, barY - 78);
 
-  // Marcadores sobre la barra (colores idénticos a la web)
-  const drawRulerMarker = (
-    kmh: number,
-    color: string,
-    label: string,
-    above: boolean,
-  ) => {
+  // Puntos de color sobre la barra (siempre visibles, sin etiquetas debajo)
+  const drawMarkerDot = (kmh: number, color: string, radius: number) => {
     const mx = barX + (kmhToRulerPct(kmh) / 100) * barW;
-
     ctx.beginPath();
-    ctx.arc(mx, barY + 10, 16, 0, Math.PI * 2);
+    ctx.arc(mx, barY + 11, radius, 0, Math.PI * 2);
     ctx.fillStyle = color;
     ctx.fill();
     ctx.strokeStyle = "#FFFFFF";
     ctx.lineWidth = 5;
     ctx.stroke();
-
-    ctx.font = '700 24px "Inter", system-ui, sans-serif';
-    const labelW = ctx.measureText(label).width;
-    const clampedX = Math.max(
-      barX,
-      Math.min(barX + barW - labelW, mx - labelW / 2),
-    );
-    ctx.fillStyle = color;
-    ctx.fillText(label, clampedX, above ? barY - 26 : barY + 106);
+    return mx;
   };
 
-  drawRulerMarker(payload.userKmh, RITMOS_COLORS.user, "TÚ", true);
-  drawRulerMarker(
-    payload.event.derimanKmh,
-    RITMOS_COLORS.deriman,
-    "DERIMAN",
-    false,
-  );
-  drawRulerMarker(
-    payload.event.eliteKmh,
-    RITMOS_COLORS.elite,
-    "ÉLITE",
-    true,
-  );
+  drawMarkerDot(payload.event.eliteKmh, RITMOS_COLORS.elite, 15);
+  drawMarkerDot(payload.event.derimanKmh, RITMOS_COLORS.deriman, 15);
+  const userMx = drawMarkerDot(payload.userKmh, RITMOS_COLORS.user, 18);
 
-  // Leyenda en 4 filas ordenadas y legibles debajo de la mini-regla
-  const rowsY = rulerCardY + 382;
+  // Etiqueta flotante de "TÚ" solo si no choca con Patinete (20 km/h) ni Élite
+  if (showFloatingUserLabel) {
+    ctx.font = '700 24px "Inter", system-ui, sans-serif';
+    const uLabel = "TÚ";
+    const uW = ctx.measureText(uLabel).width;
+    const pillPadX = 20;
+    const pillTotalW = uW + pillPadX * 2;
+    const clampedLeft = Math.max(
+      barX,
+      Math.min(barX + barW - pillTotalW, userMx - pillTotalW / 2),
+    );
+    drawRoundedRect(ctx, clampedLeft, barY - 64, pillTotalW, 40, 20);
+    ctx.fillStyle = RITMOS_COLORS.user;
+    ctx.fill();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillText(uLabel, clampedLeft + pillPadX, barY - 36);
+  }
+
+  // Tabla limpia de 4 filas con los 4 valores y colores idénticos a la regla
+  const rowsStartY = barY + 148;
   const rows = [
     {
       color: RITMOS_COLORS.user,
@@ -288,7 +296,7 @@ export function drawRitmosStoryCard(
     },
     {
       color: RITMOS_COLORS.urban,
-      name: "Patinete eléctrico / tope cinta",
+      name: "Patinete / tope de cinta",
       detail: "3:00/km · 20,0 km/h",
     },
     {
@@ -303,36 +311,97 @@ export function drawRitmosStoryCard(
     },
   ];
 
+  const rowGap = Math.min(72, Math.floor((rulerCardY + rulerCardH - rowsStartY - 32) / 3.4));
   rows.forEach((row, index) => {
-    const ry = rowsY + index * 56;
+    const ry = rowsStartY + index * rowGap;
     ctx.beginPath();
-    ctx.arc(146, ry - 9, 9, 0, Math.PI * 2);
+    ctx.arc(146, ry - 9, 10, 0, Math.PI * 2);
     ctx.fillStyle = row.color;
     ctx.fill();
 
     ctx.fillStyle = "#0B0D10";
-    ctx.font = '600 26px "Inter", system-ui, sans-serif';
-    ctx.fillText(row.name, 174, ry);
+    ctx.font = '600 28px "Inter", system-ui, sans-serif';
+    ctx.fillText(row.name, 176, ry);
 
     ctx.fillStyle = "#5A606B";
-    ctx.font = '600 26px "JetBrains Mono", monospace';
+    ctx.font = '600 27px "JetBrains Mono", monospace';
     const dW = ctx.measureText(row.detail).width;
     ctx.fillText(row.detail, width - 132 - dW, ry);
   });
 
-  // Pie discreto y elegante
+  // Pie discreto y elegante dentro del margen seguro inferior
   ctx.fillStyle = "#5A606B";
   ctx.font = '500 26px "Inter", system-ui, sans-serif';
   const footerText = "Traductor de ritmos · deriman-web.vercel.app · @deriman.snt";
   const footerW = ctx.measureText(footerText).width;
-  ctx.fillText(footerText, width / 2 - footerW / 2, 1838);
+  ctx.fillText(footerText, width / 2 - footerW / 2, footerY);
 }
 
-export function downloadRitmosStoryPng(payload: RitmosStoryPayload): void {
+export function renderRitmosStoryDataUrl(payload: RitmosStoryPayload): string {
   const offscreen = document.createElement("canvas");
   drawRitmosStoryCard(offscreen, payload);
+  return offscreen.toDataURL("image/png");
+}
+
+function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => resolve(blob), "image/png");
+  });
+}
+
+function triggerFallbackDownload(blobOrDataUrl: Blob | string) {
   const link = document.createElement("a");
-  link.download = `mi-ritmo-${payload.event.id}.png`;
-  link.href = offscreen.toDataURL("image/png");
+  link.download = "mi-ritmo-deriman.png";
+  if (typeof blobOrDataUrl === "string") {
+    link.href = blobOrDataUrl;
+    link.click();
+    return;
+  }
+  const objectUrl = URL.createObjectURL(blobOrDataUrl);
+  link.href = objectUrl;
   link.click();
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+}
+
+/**
+ * Intenta compartir vía Web Share API con archivo PNG (ideal en iPhone/Instagram)
+ * y usa descarga directa como respaldo automático.
+ */
+export async function shareOrDownloadRitmosStory(
+  payload: RitmosStoryPayload,
+): Promise<"shared" | "downloaded" | "cancelled"> {
+  const offscreen = document.createElement("canvas");
+  drawRitmosStoryCard(offscreen, payload);
+  const blob = await canvasToPngBlob(offscreen);
+
+  if (!blob) {
+    triggerFallbackDownload(offscreen.toDataURL("image/png"));
+    return "downloaded";
+  }
+
+  if (
+    typeof navigator !== "undefined" &&
+    typeof navigator.share === "function" &&
+    typeof navigator.canShare === "function"
+  ) {
+    const file = new File([blob], "mi-ritmo-deriman.png", {
+      type: "image/png",
+    });
+    if (navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: "Mi ritmo en escala real",
+        });
+        return "shared";
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") {
+          return "cancelled";
+        }
+      }
+    }
+  }
+
+  triggerFallbackDownload(blob);
+  return "downloaded";
 }

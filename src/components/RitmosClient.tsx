@@ -15,13 +15,15 @@ import {
   PACE_MAX_SECONDS,
   PACE_MIN_SECONDS,
   PACE_QUICK_PRESETS,
+  parsePruebaQueryParam,
+  parseRitmoQueryParam,
   RITMOS_COLORS,
   URBAN_MILESTONES,
   type UrbanMilestone,
 } from "@/lib/ritmos";
 import {
-  downloadRitmosStoryPng,
-  drawRitmosStoryCard,
+  renderRitmosStoryDataUrl,
+  shareOrDownloadRitmosStory,
 } from "@/lib/ritmosCanvas";
 
 function MilestoneIcon({ type }: { type: UrbanMilestone["icon"] }) {
@@ -89,14 +91,11 @@ export function RitmosClient() {
   const searchParams = useSearchParams();
   const events = useMemo(() => getRitmosEvents(), []);
 
-  const initialEventParam = searchParams.get("prueba");
-  const initialEvent: RitmosEventId =
-    initialEventParam === "3000-obs" || initialEventParam === "5000-al"
-      ? initialEventParam
-      : "3000-pc";
+  // Lectura tolerante de enlaces profundos (?prueba=3000pc|obstaculos|5000 & ?ritmo=M:SS)
+  const initialEvent = parsePruebaQueryParam(searchParams.get("prueba"));
+  const initialPace = parseRitmoQueryParam(searchParams.get("ritmo")) ?? 300;
 
-  // Estado del usuario (protagonista desde el segundo 1)
-  const [paceSeconds, setPaceSeconds] = useState<number>(300); // 5:00/km
+  const [paceSeconds, setPaceSeconds] = useState<number>(initialPace);
   const [eventId, setEventId] = useState<RitmosEventId>(initialEvent);
   const [handle, setHandle] = useState("");
 
@@ -105,9 +104,10 @@ export function RitmosClient() {
   const [elapsed100m, setElapsed100m] = useState(0);
   const elapsed100mRef = useRef(0);
 
-  // Vista previa Canvas 9:16
-  const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [downloadedNotice, setDownloadedNotice] = useState(false);
+  // Vista previa como <img> real (seleccionable / mantener pulsado en iOS)
+  const [previewDataUrl, setPreviewDataUrl] = useState<string>("");
+  const [shareStatus, setShareStatus] = useState<string | null>(null);
+  const [isSharing, setIsSharing] = useState(false);
 
   const activeEvent = useMemo(
     () => events.find((e) => e.id === eventId) ?? events[0],
@@ -125,7 +125,6 @@ export function RitmosClient() {
     activeEvent.elite100mSec,
   );
 
-  // Reinicia la recta si el usuario cambia ritmo o prueba
   const resetStraight = () => {
     setIsRunning100m(false);
     elapsed100mRef.current = 0;
@@ -188,31 +187,46 @@ export function RitmosClient() {
     ],
   );
 
-  // Actualiza automáticamente la vista previa 9:16 en pantalla
+  // Genera DataURL real para renderizar en <img> seleccionable
   useEffect(() => {
-    if (previewCanvasRef.current) {
-      drawRitmosStoryCard(previewCanvasRef.current, storyPayload);
+    let active = true;
+    const render = () => {
+      if (!active) return;
+      setPreviewDataUrl(renderRitmosStoryDataUrl(storyPayload));
+    };
+
+    render();
+    // Si las fuentes web terminan de cargar después del primer pintado, re-renderiza nítido
+    if (typeof document !== "undefined" && document.fonts?.ready) {
+      document.fonts.ready.then(render);
     }
+
+    return () => {
+      active = false;
+    };
   }, [storyPayload]);
 
-  const handleDownloadStory = () => {
-    downloadRitmosStoryPng(storyPayload);
-    setDownloadedNotice(true);
-    window.setTimeout(() => setDownloadedNotice(false), 2600);
+  const handleShareOrSaveStory = async () => {
+    setIsSharing(true);
+    try {
+      const outcome = await shareOrDownloadRitmosStory(storyPayload);
+      if (outcome === "shared") {
+        setShareStatus("Tarjeta lista para compartir en tu Story.");
+      } else if (outcome === "downloaded") {
+        setShareStatus("Imagen guardada como mi-ritmo-deriman.png.");
+      }
+      if (outcome !== "cancelled") {
+        window.setTimeout(() => setShareStatus(null), 3200);
+      }
+    } finally {
+      setIsSharing(false);
+    }
   };
 
   // Posiciones sobre la regla urbana (5 -> 25 km/h)
   const userPct = kmhToRulerPct(userSpeedKmh);
   const derimanPct = kmhToRulerPct(activeEvent.derimanKmh);
   const elitePct = kmhToRulerPct(activeEvent.eliteKmh);
-
-  // Evita que la etiqueta de "Tú" se salga por los bordes en móvil
-  const userLabelTransform =
-    userPct < 14
-      ? "translateX(0%)"
-      : userPct > 86
-        ? "translateX(-100%)"
-        : "translateX(-50%)";
 
   // Progreso de los 3 carriles de 100 m (0..100%)
   const user100mPct = Math.min(100, (elapsed100m / user100mSec) * 100);
@@ -226,8 +240,6 @@ export function RitmosClient() {
   );
 
   const straightFinished = elapsed100m >= max100mTime;
-
-  // Valor del deslizador (izquierda = 7:30/km, derecha = 2:45/km)
   const sliderValue = PACE_MAX_SECONDS + PACE_MIN_SECONDS - paceSeconds;
 
   return (
@@ -386,9 +398,9 @@ export function RitmosClient() {
           {activeEvent.everydayContext}
         </p>
 
-        {/* Regla Visual Urbana (5 km/h -> 25 km/h) sin solapamientos en iPhone */}
+        {/* Regla Visual Urbana (5 km/h -> 25 km/h) — jerarquía limpia sin texto bajo la barra */}
         <div className="pt-2 pb-1 space-y-5">
-          {/* Leyenda clara de los 3 marcadores */}
+          {/* Leyenda superior con los 3 colores exactos */}
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
             <span className="inline-flex items-center gap-2 font-semibold text-text-primary">
               <span
@@ -414,80 +426,69 @@ export function RitmosClient() {
             </span>
           </div>
 
-          {/* Contenedor de la regla */}
-          <div className="px-1 pt-9 pb-11">
-            <div className="relative h-3 rounded-full bg-bg-subtle border border-border-line">
-              {/* Hitos cotidianos fijos (6, 16, 20 km/h) */}
-              {URBAN_MILESTONES.map((milestone) => {
-                const left = kmhToRulerPct(milestone.kmh);
-                return (
-                  <div
-                    key={milestone.kmh}
-                    style={{ left: `${left}%` }}
-                    className="absolute top-0 bottom-0 -translate-x-1/2 pointer-events-none"
-                  >
-                    <div className="w-px h-full bg-border-strong" />
-                  </div>
-                );
-              })}
-
-              {/* Marcador 1: TÚ (etiqueta arriba) */}
+          {/* Barra limpia: arriba solo píldora Tú (clamped), sobre la barra los 3 puntos, debajo solo escala */}
+          <div className="pt-10 pb-2">
+            <div className="relative">
+              {/* Píldora móvil azul de Tú con clamp para no desbordar nunca */}
               <div
-                style={{ left: `${userPct}%` }}
-                className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-30 transition-[left] duration-100"
+                style={{
+                  left: `clamp(42px, ${userPct}%, calc(100% - 42px))`,
+                  backgroundColor: RITMOS_COLORS.user,
+                }}
+                className="absolute -top-9 -translate-x-1/2 z-30 whitespace-nowrap rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold text-white shadow-xs transition-[left] duration-100"
               >
+                Tú · {formatDecimalEs(userSpeedKmh, 1)}
+              </div>
+
+              <div className="relative h-3 rounded-full bg-bg-subtle border border-border-line">
+                {/* Hitos cotidianos fijos (6, 16, 20 km/h) */}
+                {URBAN_MILESTONES.map((milestone) => {
+                  const left = kmhToRulerPct(milestone.kmh);
+                  return (
+                    <div
+                      key={milestone.kmh}
+                      style={{ left: `${left}%` }}
+                      className="absolute top-0 bottom-0 -translate-x-1/2 pointer-events-none"
+                    >
+                      <div className="w-px h-full bg-border-strong" />
+                    </div>
+                  );
+                })}
+
+                {/* Punto Élite (negro tinta) */}
                 <div
                   style={{
-                    transform: userLabelTransform,
+                    left: `${elitePct}%`,
+                    backgroundColor: RITMOS_COLORS.elite,
+                  }}
+                  title={`Élite: ${formatKmhLabel(activeEvent.eliteKmh)}`}
+                  className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-10 h-4 w-4 rounded-full border-2 border-white shadow-xs transition-[left] duration-200"
+                />
+
+                {/* Punto Deriman (ámbar marcador) */}
+                <div
+                  style={{
+                    left: `${derimanPct}%`,
+                    backgroundColor: RITMOS_COLORS.deriman,
+                  }}
+                  title={`Deriman: ${formatKmhLabel(activeEvent.derimanKmh)}`}
+                  className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-20 h-4 w-4 rounded-full border-2 border-white shadow-xs transition-[left] duration-200"
+                />
+
+                {/* Punto Tú (azul pista protagonista) */}
+                <div
+                  style={{
+                    left: `${userPct}%`,
                     backgroundColor: RITMOS_COLORS.user,
                   }}
-                  className="absolute -top-9 left-1/2 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-xs"
-                >
-                  Tú · {formatDecimalEs(userSpeedKmh, 1)}
-                </div>
-                <div
-                  style={{ backgroundColor: RITMOS_COLORS.user }}
-                  className="h-5 w-5 rounded-full border-2 border-white shadow-xs"
+                  title={`Tú: ${formatKmhLabel(userSpeedKmh)}`}
+                  className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-30 h-5 w-5 rounded-full border-2 border-white shadow-xs transition-[left] duration-100"
                 />
-              </div>
-
-              {/* Marcador 2: DERIMAN (etiqueta abajo desplazada a la izquierda para no tocar Élite) */}
-              <div
-                style={{ left: `${derimanPct}%` }}
-                className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-20 transition-[left] duration-200"
-              >
-                <div
-                  style={{ backgroundColor: RITMOS_COLORS.deriman }}
-                  className="h-4 w-4 rounded-full border-2 border-white shadow-xs"
-                />
-                <div
-                  style={{ color: RITMOS_COLORS.deriman }}
-                  className="absolute top-6 left-1/2 -translate-x-[78%] whitespace-nowrap font-mono text-[10px] sm:text-[11px] font-semibold"
-                >
-                  Deriman · {formatDecimalEs(activeEvent.derimanKmh, 1)}
-                </div>
-              </div>
-
-              {/* Marcador 3: ÉLITE (etiqueta arriba/derecha anclada al borde derecho) */}
-              <div
-                style={{ left: `${elitePct}%` }}
-                className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-10 transition-[left] duration-200"
-              >
-                <div
-                  style={{ backgroundColor: RITMOS_COLORS.elite }}
-                  className="h-4 w-4 rounded-full border-2 border-white shadow-xs"
-                />
-                <div
-                  style={{ color: RITMOS_COLORS.elite }}
-                  className="absolute top-6 right-0 whitespace-nowrap font-mono text-[10px] sm:text-[11px] font-semibold"
-                >
-                  Élite · {formatDecimalEs(activeEvent.eliteKmh, 1)}
-                </div>
               </div>
             </div>
 
-            {/* Escala numérica limpia */}
-            <div className="mt-2 flex items-center justify-between font-mono text-[10px] text-text-muted">
+            {/* Escala numérica limpia sin ningún texto flotante compitiendo */}
+            <div className="mt-3 flex items-center justify-between font-mono text-[11px] text-text-muted">
               <span>5 km/h</span>
               <span>10</span>
               <span>15</span>
@@ -640,12 +641,10 @@ export function RitmosClient() {
               </div>
 
               <div className="relative h-8 rounded-xl bg-bg-base border border-border-line overflow-hidden">
-                {/* Marcas de 25 m, 50 m y 75 m */}
                 <div className="pointer-events-none absolute inset-y-0 left-1/4 w-px border-l border-dashed border-border-strong/60" />
                 <div className="pointer-events-none absolute inset-y-0 left-1/2 w-px border-l border-dashed border-border-strong/60" />
                 <div className="pointer-events-none absolute inset-y-0 left-3/4 w-px border-l border-dashed border-border-strong/60" />
 
-                {/* Estela recorrida */}
                 <div
                   style={{
                     width: `${lane.pct}%`,
@@ -654,7 +653,6 @@ export function RitmosClient() {
                   className="h-full opacity-20"
                 />
 
-                {/* Corredor en su metro exacto */}
                 <div
                   style={{
                     left: `calc(${lane.pct}% - ${lane.pct > 94 ? 14 : 6}px)`,
@@ -713,7 +711,7 @@ export function RitmosClient() {
         </p>
       </section>
 
-      {/* BLOQUE 4 — TARJETA EDITORIAL 9:16 PARA STORIES CON VISTA PREVIA VISIBLE */}
+      {/* BLOQUE 4 — TARJETA EDITORIAL 9:16 (ÚNICA SALIDA PRINCIPAL) */}
       <section
         aria-label="Tarjeta editorial para Stories"
         className="rounded-2xl bg-bg-surface border border-border-line p-5 sm:p-8 space-y-6"
@@ -726,13 +724,13 @@ export function RitmosClient() {
             Guárdala para tu Story
           </h2>
           <p className="text-sm text-text-secondary">
-            Personalízala con tu usuario si quieres y descárgala en formato
-            vertical nítido (1080×1920).
+            Personalízala con tu usuario si quieres y compártela o guárdala en
+            formato vertical nítido (1080×1920).
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-          {/* Controles + descarga */}
+          {/* Controles + guardar / compartir */}
           <div className="md:col-span-6 space-y-5">
             <label className="block space-y-1.5">
               <span className="block text-xs font-medium text-text-secondary">
@@ -758,47 +756,61 @@ export function RitmosClient() {
                   y su equivalencia cotidiana.
                 </li>
                 <li>
-                  • Mini-regla con Tú, Patinete (20 km/h), Deriman y Élite en{" "}
+                  • Escala real con Tú, Patinete (20 km/h), Deriman y Élite en{" "}
                   {activeEvent.label}.
                 </li>
                 <li>• Formato vertical 9:16 listo para Instagram Stories.</li>
               </ul>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               <button
                 type="button"
-                onClick={handleDownloadStory}
-                className="w-full rounded-full bg-text-primary px-6 py-3.5 text-sm font-semibold text-white hover:opacity-90 transition-opacity"
+                disabled={isSharing}
+                onClick={handleShareOrSaveStory}
+                className="w-full rounded-full bg-text-primary px-6 py-3.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60 transition-opacity"
               >
-                Descargar tarjeta para mi Story
+                {isSharing
+                  ? "Preparando imagen..."
+                  : "Guardar o compartir para mi Story"}
               </button>
-              {downloadedNotice ? (
+
+              {shareStatus ? (
                 <p className="text-center text-xs font-medium text-track-blue">
-                  Tarjeta PNG descargada en 1080×1920.
+                  {shareStatus}
                 </p>
-              ) : (
-                <p className="text-center text-xs text-text-muted">
-                  Si la subes mencionando a{" "}
-                  <span className="font-mono font-medium text-text-primary">
-                    @deriman.snt
-                  </span>
-                  , la comparto en mis Stories.
-                </p>
-              )}
+              ) : null}
+
+              <p className="text-center text-xs text-text-muted">
+                En Instagram, también puedes mantener pulsada la imagen para
+                guardarla en Fotos.
+              </p>
+
+              <p className="text-center text-xs text-text-secondary">
+                Si la subes mencionando a{" "}
+                <span className="font-mono font-medium text-text-primary">
+                  @deriman.snt
+                </span>
+                , la comparto en mis Stories.
+              </p>
             </div>
           </div>
 
-          {/* Vista previa visible en pantalla del Canvas 9:16 */}
+          {/* Vista previa como <img> real seleccionable en iPhone / Instagram */}
           <div className="md:col-span-6 flex justify-center">
-            <div className="w-full max-w-[270px] rounded-2xl overflow-hidden border border-border-line bg-bg-base shadow-sm">
-              <canvas
-                ref={previewCanvasRef}
-                width={1080}
-                height={1920}
-                aria-label="Vista previa de la tarjeta 9:16 para Stories"
-                className="w-full h-auto block"
-              />
+            <div className="w-full max-w-[270px] aspect-[9/16] rounded-2xl overflow-hidden border border-border-line bg-bg-base shadow-sm flex items-center justify-center">
+              {previewDataUrl ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={previewDataUrl}
+                  alt="Vista previa de tu tarjeta 9:16 para Stories"
+                  className="w-full h-full object-contain block"
+                />
+              ) : (
+                <span className="text-xs text-text-muted">
+                  Generando vista previa...
+                </span>
+              )}
             </div>
           </div>
         </div>
