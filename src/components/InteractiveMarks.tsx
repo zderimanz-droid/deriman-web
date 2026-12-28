@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -9,12 +10,17 @@ import {
   getSimulatorModeForResult,
 } from "@/lib/athlete";
 import type { RaceResult } from "@/types/athlete";
+import type { MediaItem } from "@/types/media";
 
 interface InteractiveMarksProps {
   marks: RaceResult[];
+  markPhotos?: Record<string, MediaItem>;
 }
 
-export function InteractiveMarks({ marks }: InteractiveMarksProps) {
+export function InteractiveMarks({
+  marks,
+  markPhotos = {},
+}: InteractiveMarksProps) {
   const [expandedId, setExpandedId] = useState<string | null>(
     marks[0]?.id ?? null,
   );
@@ -37,6 +43,7 @@ export function InteractiveMarks({ marks }: InteractiveMarksProps) {
           timeSeconds / (distanceMeters / lapLength),
         );
         const mode = getSimulatorModeForResult(mark.id);
+        const photo = markPhotos[mark.id];
 
         return (
           <div
@@ -103,6 +110,26 @@ export function InteractiveMarks({ marks }: InteractiveMarksProps) {
               <div className="overflow-hidden">
                 <div className="px-6 pb-6 pt-1 space-y-4">
                   <div className="h-px bg-border-line" />
+
+                  {photo ? (
+                    <div className="space-y-1.5">
+                      <div className="relative aspect-[16/10] w-full rounded-xl overflow-hidden border border-border-line bg-bg-base">
+                        <Image
+                          src={photo.publicPath}
+                          alt={photo.alt}
+                          fill
+                          sizes="(max-width: 768px) 100vw, 33vw"
+                          style={{ objectPosition: photo.focalPoint }}
+                          className="object-cover"
+                        />
+                      </div>
+                      {photo.caption ? (
+                        <p className="text-[11px] text-text-muted">
+                          {photo.caption}
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
 
                   <div className="grid grid-cols-2 gap-3">
                     <div className="rounded-xl bg-bg-base p-3">

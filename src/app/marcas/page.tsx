@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import {
   athleteData,
@@ -6,6 +7,7 @@ import {
   formatIntegerEs,
   formatPacePerKm,
 } from "@/lib/athlete";
+import { getMediaSlotWithFallback } from "@/lib/media";
 import type { RaceResult } from "@/types/athlete";
 
 export const metadata: Metadata = {
@@ -43,6 +45,11 @@ function getVenueLabel(result: RaceResult): string {
 
 export default function MarcasPage() {
   const { profile, raceResults, brandMetrics } = athleteData;
+  const profilePhoto = getMediaSlotWithFallback([
+    "marcasPerfil",
+    "obstaculos3000",
+    "hero",
+  ]);
 
   const storyMetric = brandMetrics.contentHighlights.find(
     (item) => item.format === "story",
@@ -68,20 +75,44 @@ export default function MarcasPage() {
           </Link>
         </div>
 
-        <div className="space-y-4">
-          <h1 className="font-display text-5xl sm:text-6xl font-extrabold uppercase tracking-[0.01em] leading-[0.92] text-text-primary">
-            {profile.fullName}
-          </h1>
+        <div
+          className={
+            profilePhoto
+              ? "grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8 items-center"
+              : "space-y-4"
+          }
+        >
+          <div className={profilePhoto ? "md:col-span-8 space-y-4" : "space-y-4"}>
+            <h1 className="font-display text-5xl sm:text-6xl font-extrabold uppercase tracking-[0.01em] leading-[0.92] text-text-primary">
+              {profile.fullName}
+            </h1>
 
-          <div className="inline-flex items-center gap-2 rounded-full bg-chrono-yellow/25 border border-chrono-yellow-deep/50 px-4 py-1.5">
-            <span
-              className="h-2 w-2 rounded-full bg-chrono-yellow-deep"
-              aria-hidden="true"
-            />
-            <span className="text-xs font-semibold text-text-primary">
-              {profile.officialDistinction}
-            </span>
+            <div className="inline-flex items-center gap-2 rounded-full bg-chrono-yellow/25 border border-chrono-yellow-deep/50 px-4 py-1.5">
+              <span
+                className="h-2 w-2 rounded-full bg-chrono-yellow-deep"
+                aria-hidden="true"
+              />
+              <span className="text-xs font-semibold text-text-primary">
+                {profile.officialDistinction}
+              </span>
+            </div>
           </div>
+
+          {profilePhoto ? (
+            <div className="md:col-span-4">
+              <figure className="relative aspect-[4/3] md:aspect-[4/5] w-full rounded-2xl overflow-hidden border border-border-line bg-bg-surface">
+                <Image
+                  src={profilePhoto.publicPath}
+                  alt={profilePhoto.alt}
+                  fill
+                  priority
+                  sizes="(max-width: 768px) 100vw, 30vw"
+                  style={{ objectPosition: profilePhoto.focalPoint }}
+                  className="object-cover"
+                />
+              </figure>
+            </div>
+          ) : null}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">

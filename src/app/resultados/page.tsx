@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { EditorialGallery } from "@/components/EditorialGallery";
 import {
   athleteData,
   formatPacePerKm,
   getSimulatorModeForResult,
 } from "@/lib/athlete";
+import { getResultsGalleryPhotos } from "@/lib/media";
 import type { RaceResult } from "@/types/athlete";
 
 export const metadata: Metadata = {
@@ -35,6 +37,7 @@ function getVenueLabel(result: RaceResult): string {
 
 export default function ResultadosPage() {
   const { profile, raceResults, upcomingControls } = athleteData;
+  const galleryPhotos = getResultsGalleryPhotos();
 
   return (
     <main className="mx-auto max-w-5xl px-4 sm:px-6 pt-8 sm:pt-12 pb-10 space-y-10">
@@ -169,6 +172,9 @@ export default function ResultadosPage() {
           ))}
         </div>
       </section>
+
+      {/* TIRA EDITORIAL EN PISTA (solo si hay fotos analizadas) */}
+      <EditorialGallery photos={galleryPhotos} />
 
       {/* BLOQUE DISCRETO Y PLEGABLE «SOBRE EL PROYECTO» */}
       <section aria-label="Sobre el proyecto" className="pt-2">

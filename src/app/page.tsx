@@ -1,29 +1,65 @@
+import Image from "next/image";
 import Link from "next/link";
 import { InteractiveMarks } from "@/components/InteractiveMarks";
 import { athleteData } from "@/lib/athlete";
+import { getMarkPhotoMap, getMediaSlot } from "@/lib/media";
 
 export default function HomePage() {
   const { profile, raceResults, upcomingControls } = athleteData;
   const featuredMarks = raceResults.filter((item) => item.featuredOnHome);
   const nextControl = upcomingControls[0];
+  const heroPhoto = getMediaSlot("hero");
+  const markPhotos = getMarkPhotoMap();
 
   return (
     <main className="mx-auto max-w-5xl px-4 sm:px-6 pt-10 sm:pt-16 pb-10 space-y-12 sm:space-y-16">
-      {/* HERO MINIMALISTA */}
-      <section className="space-y-5 max-w-3xl">
-        <p className="text-xs sm:text-sm font-medium text-text-secondary tracking-[0.02em]">
-          {profile.primaryEvent} · {profile.category} · Gran Canaria /{" "}
-          {profile.trainingBase} · {profile.club}
-        </p>
+      {/* HERO MINIMALISTA (con fotografía editorial solo si existe en media.json) */}
+      <section
+        className={
+          heroPhoto
+            ? "grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center"
+            : "space-y-5 max-w-3xl"
+        }
+      >
+        <div className={heroPhoto ? "lg:col-span-7 space-y-5" : "space-y-5"}>
+          <p className="text-xs sm:text-sm font-medium text-text-secondary tracking-[0.02em]">
+            {profile.primaryEvent} · {profile.category} · Gran Canaria /{" "}
+            {profile.trainingBase} · {profile.club}
+          </p>
 
-        <h1 className="font-display text-6xl sm:text-7xl md:text-8xl font-extrabold uppercase tracking-[-0.01em] leading-[0.88] text-text-primary">
-          DERIMAN SANTOS
-        </h1>
+          <h1 className="font-display text-6xl sm:text-7xl md:text-8xl font-extrabold uppercase tracking-[-0.01em] leading-[0.88] text-text-primary">
+            DERIMAN SANTOS
+          </h1>
 
-        <p className="text-base sm:text-lg leading-relaxed text-text-secondary max-w-xl">
-          Atleta canario de obstáculos entrenando en Valencia. Aquí te comparto
-          mis marcas oficiales y cómo se sienten estos ritmos sobre la pista.
-        </p>
+          <p className="text-base sm:text-lg leading-relaxed text-text-secondary max-w-xl">
+            Atleta canario de obstáculos entrenando en Valencia. Aquí te
+            comparto mis marcas oficiales y cómo se sienten estos ritmos sobre
+            la pista.
+          </p>
+        </div>
+
+        {heroPhoto ? (
+          <div className="lg:col-span-5">
+            <figure className="relative aspect-[4/3] sm:aspect-[16/10] lg:aspect-[4/5] w-full rounded-2xl overflow-hidden border border-border-line bg-bg-surface">
+              <Image
+                src={heroPhoto.publicPath}
+                alt={heroPhoto.alt}
+                fill
+                priority
+                sizes="(max-width: 1024px) 100vw, 42vw"
+                style={{ objectPosition: heroPhoto.focalPoint }}
+                className="object-cover"
+              />
+              {heroPhoto.caption ? (
+                <figcaption className="absolute bottom-3 left-3 right-3 flex justify-start">
+                  <span className="rounded-full bg-white/90 backdrop-blur-sm border border-border-line px-3 py-1 text-[11px] font-medium text-text-primary">
+                    {heroPhoto.caption}
+                  </span>
+                </figcaption>
+              ) : null}
+            </figure>
+          </div>
+        ) : null}
       </section>
 
       {/* TARJETA PROTAGONISTA -> PISTA 3D */}
@@ -54,7 +90,6 @@ export default function HomePage() {
             </div>
 
             <div className="flex flex-col sm:flex-row md:flex-col items-start sm:items-center md:items-end gap-4 shrink-0">
-              {/* Esquema minimalista de óvalo de pista */}
               <div className="rounded-xl bg-bg-base px-4 py-3 border border-border-line">
                 <svg
                   width="124"
@@ -107,7 +142,7 @@ export default function HomePage() {
           </div>
         </div>
 
-        <InteractiveMarks marks={featuredMarks} />
+        <InteractiveMarks marks={featuredMarks} markPhotos={markPhotos} />
       </section>
 
       {/* ACCESOS RÁPIDOS LIMPIOS */}
