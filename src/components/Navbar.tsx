@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 
 const NAV_ITEMS = [
   { href: "/", label: "Inicio", icon: "home" },
@@ -94,16 +95,44 @@ function NavIcon({ name, active }: { name: NavIconName; active: boolean }) {
 
 export function Navbar() {
   const pathname = usePathname();
+  const isHome = pathname === "/";
   const isColaborar = pathname === "/colaborar";
+  const [scrolledPastPosterTop, setScrolledPastPosterTop] = useState(false);
+
+  useEffect(() => {
+    if (!isHome) {
+      return;
+    }
+
+    const handleScroll = () => {
+      setScrolledPastPosterTop(window.scrollY >= 40);
+    };
+
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [isHome]);
+
+  const isTransparentHero = isHome && !scrolledPastPosterTop;
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-bg-base/90 backdrop-blur-md border-b border-border-line">
+      <header
+        className={`${isHome ? "fixed inset-x-0" : "sticky"} top-0 z-40 transition-colors duration-300 ${
+          isTransparentHero
+            ? "bg-gradient-to-b from-black/55 to-transparent border-b border-transparent"
+            : "bg-bg-base/90 backdrop-blur-md border-b border-border-line"
+        }`}
+      >
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
           <div className="flex h-15 items-center justify-between gap-4">
             <Link
               href="/"
-              className="font-display text-2xl font-extrabold tracking-[0.04em] uppercase text-text-primary hover:opacity-80 transition-opacity"
+              className={`font-display text-2xl font-extrabold tracking-[0.04em] uppercase transition-colors ${
+                isTransparentHero
+                  ? "text-white hover:opacity-85"
+                  : "text-text-primary hover:opacity-80"
+              }`}
             >
               DERIMAN
             </Link>
@@ -120,9 +149,13 @@ export function Navbar() {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={`px-3.5 py-2 rounded-full text-sm font-medium transition-colors ${
-                      active
-                        ? "bg-white text-track-blue border border-border-line"
-                        : "text-text-secondary hover:text-text-primary hover:bg-bg-subtle"
+                      isTransparentHero
+                        ? active
+                          ? "bg-white/15 backdrop-blur-md text-white border border-white/25"
+                          : "text-white/85 hover:text-white hover:bg-white/15"
+                        : active
+                          ? "bg-white text-track-blue border border-border-line"
+                          : "text-text-secondary hover:text-text-primary hover:bg-bg-subtle"
                     }`}
                   >
                     {item.label}
@@ -135,9 +168,11 @@ export function Navbar() {
               href="/colaborar"
               aria-current={isColaborar ? "page" : undefined}
               className={`rounded-full px-3.5 py-1.5 text-xs font-medium tracking-[0.02em] whitespace-nowrap shrink-0 border transition-colors ${
-                isColaborar
-                  ? "bg-track-blue text-white border-track-blue"
-                  : "bg-white text-text-primary border-border-line hover:border-border-strong"
+                isTransparentHero
+                  ? "bg-white/15 backdrop-blur-md text-white border-white/25 hover:bg-white/25"
+                  : isColaborar
+                    ? "bg-track-blue text-white border-track-blue"
+                    : "bg-white text-text-primary border-border-line hover:border-border-strong"
               }`}
             >
               Colaborar
@@ -146,12 +181,12 @@ export function Navbar() {
         </div>
       </header>
 
-      {/* Barra flotante inferior móvil tipo App */}
+      {/* Barra flotante inferior móvil tipo App (altura exacta 64px + safe-area) */}
       <nav
         aria-label="Navegación móvil"
         className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-white/90 backdrop-blur-md border-t border-border-line shadow-[0_-4px_20px_rgba(11,13,16,0.05)] pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="mx-auto max-w-md grid grid-cols-4 px-2 pt-1.5 pb-2">
+        <div className="mx-auto max-w-md h-16 grid grid-cols-4 px-2 items-center">
           {NAV_ITEMS.map((item) => {
             const active = pathname === item.href;
             return (
