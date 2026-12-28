@@ -59,3 +59,118 @@ body {
   background-color: var(--track-blue);
   color: #ffffff;
 }
+
+/* Animación biomecánica de zancada para AnimatedRunnerSvg (60 fps sin re-renders) */
+@keyframes runner-bounce {
+  0%,
+  50%,
+  100% {
+    transform: translateY(-1.4px);
+  }
+  25%,
+  75% {
+    transform: translateY(0.8px);
+  }
+}
+
+@keyframes runner-thigh {
+  0%,
+  100% {
+    transform: rotate(-38deg);
+  }
+  25% {
+    transform: rotate(4deg);
+  }
+  50% {
+    transform: rotate(36deg);
+  }
+  75% {
+    transform: rotate(-12deg);
+  }
+}
+
+@keyframes runner-shin {
+  0%,
+  100% {
+    transform: rotate(-10deg);
+  }
+  25% {
+    transform: rotate(16deg);
+  }
+  50% {
+    transform: rotate(20deg);
+  }
+  75% {
+    transform: rotate(62deg);
+  }
+}
+
+@keyframes runner-arm {
+  0%,
+  100% {
+    transform: rotate(38deg);
+  }
+  50% {
+    transform: rotate(-38deg);
+  }
+}
+
+.runner-svg .runner-body,
+.runner-svg .runner-thigh-a,
+.runner-svg .runner-shin-a,
+.runner-svg .runner-thigh-b,
+.runner-svg .runner-shin-b,
+.runner-svg .runner-arm-a,
+.runner-svg .runner-arm-b {
+  transform-origin: 0px 0px;
+  transition: transform 160ms ease-out;
+}
+
+/* Postura estable en reposo, pausa o al cruzar meta */
+.runner-svg .runner-body {
+  transform: translateY(0px);
+}
+.runner-svg .runner-thigh-a {
+  transform: rotate(-14deg);
+}
+.runner-svg .runner-shin-a {
+  transform: rotate(10deg);
+}
+.runner-svg .runner-thigh-b {
+  transform: rotate(16deg);
+}
+.runner-svg .runner-shin-b {
+  transform: rotate(14deg);
+}
+.runner-svg .runner-arm-a {
+  transform: rotate(16deg);
+}
+.runner-svg .runner-arm-b {
+  transform: rotate(-16deg);
+}
+
+/* Ciclo activo solo mientras el corredor está en movimiento */
+.runner-svg.runner-running .runner-body {
+  animation: runner-bounce var(--stride-duration, 0.6s) linear infinite;
+}
+.runner-svg.runner-running .runner-thigh-a {
+  animation: runner-thigh var(--stride-duration, 0.6s) linear infinite;
+}
+.runner-svg.runner-running .runner-shin-a {
+  animation: runner-shin var(--stride-duration, 0.6s) linear infinite;
+}
+.runner-svg.runner-running .runner-thigh-b {
+  animation: runner-thigh var(--stride-duration, 0.6s) linear infinite;
+  animation-delay: calc(var(--stride-duration, 0.6s) * -0.5);
+}
+.runner-svg.runner-running .runner-shin-b {
+  animation: runner-shin var(--stride-duration, 0.6s) linear infinite;
+  animation-delay: calc(var(--stride-duration, 0.6s) * -0.5);
+}
+.runner-svg.runner-running .runner-arm-a {
+  animation: runner-arm var(--stride-duration, 0.6s) ease-in-out infinite;
+}
+.runner-svg.runner-running .runner-arm-b {
+  animation: runner-arm var(--stride-duration, 0.6s) ease-in-out infinite;
+  animation-delay: calc(var(--stride-duration, 0.6s) * -0.5);
+}

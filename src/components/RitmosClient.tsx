@@ -2,6 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatedRunnerSvg } from "@/components/AnimatedRunnerSvg";
 import {
   formatDecimalEs,
   formatSecondsAsPace,
@@ -83,34 +84,6 @@ function MilestoneIcon({ type }: { type: UrbanMilestone["icon"] }) {
       <circle cx="18" cy="18" r="2.5" />
       <path d="M8.5 18H15l2-11h-2.5" />
       <path d="M16.5 12l1.5 3.5" />
-    </svg>
-  );
-}
-
-function RunnerSilhouette({
-  color,
-  glowColor,
-}: {
-  color: string;
-  glowColor: string;
-}) {
-  return (
-    <svg
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-      style={{ filter: `drop-shadow(0 0 6px ${glowColor})` }}
-    >
-      <circle cx="15.5" cy="4.2" r="2.0" fill={color} />
-      <path
-        d="M14.0 7.2L11.0 12.2L15.4 14.1L17.6 19.6M11.0 12.2L7.6 15.0L4.2 17.6M13.7 7.9L16.7 9.7L19.4 8.2M13.2 8.2L9.4 9.5L7.0 11.5"
-        stroke={color}
-        strokeWidth="2.05"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
     </svg>
   );
 }
@@ -703,6 +676,7 @@ export function RitmosClient() {
                 glow: "rgba(56, 189, 248, 0.65)",
                 pct: user100mPct,
                 targetSec: user100mSec,
+                speedKmh: userSpeedKmh,
                 finished: elapsed100m >= user100mSec,
               },
               {
@@ -714,6 +688,7 @@ export function RitmosClient() {
                 glow: "rgba(245, 158, 11, 0.65)",
                 pct: deriman100mPct,
                 targetSec: activeEvent.deriman100mSec,
+                speedKmh: activeEvent.derimanKmh,
                 finished: elapsed100m >= activeEvent.deriman100mSec,
               },
               {
@@ -725,6 +700,7 @@ export function RitmosClient() {
                 glow: "rgba(226, 232, 240, 0.55)",
                 pct: elite100mPct,
                 targetSec: activeEvent.elite100mSec,
+                speedKmh: activeEvent.eliteKmh,
                 finished: elapsed100m >= activeEvent.elite100mSec,
               },
             ].map((lane) => (
@@ -822,14 +798,16 @@ export function RitmosClient() {
                       />
                     ) : null}
 
-                    {/* Silueta SVG de corredor en zancada */}
+                    {/* Corredor SVG articulado con zancada animada según velocidad real */}
                     <div
                       style={{ left: `${lane.pct}%` }}
                       className="pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
                     >
-                      <RunnerSilhouette
+                      <AnimatedRunnerSvg
                         color={lane.color}
                         glowColor={lane.glow}
+                        isRunning={isRunning100m && !lane.finished}
+                        speedKmh={lane.speedKmh}
                       />
                     </div>
                   </div>

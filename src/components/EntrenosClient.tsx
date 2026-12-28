@@ -4,11 +4,11 @@ import { useMemo, useState } from "react";
 import {
   ENTRENO_CONTEXTOS,
   type EntrenoContexto,
-  type SesionClave,
+  type EntrenoSession,
 } from "@/data/entrenos";
 
 interface EntrenosClientProps {
-  sessions: SesionClave[];
+  sessions: EntrenoSession[];
 }
 
 type FilterOption = "Todos" | EntrenoContexto;
@@ -36,163 +36,98 @@ export function EntrenosClient({ sessions }: EntrenosClientProps) {
 
   return (
     <div className="space-y-6">
-      {/* Filtros horizontales en píldoras limpias */}
-      <div
-        role="tablist"
-        aria-label="Filtrar sesiones por contexto"
-        className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1"
-      >
-        {availableContexts.map((option) => {
-          const isActive = selectedContext === option;
-          const count =
-            option === "Todos"
-              ? sessions.length
-              : sessions.filter((s) => s.contexto === option).length;
+      {/* Filtros horizontales en estética editorial clara */}
+      {availableContexts.length > 2 ? (
+        <div
+          role="tablist"
+          aria-label="Filtrar sesiones por contexto"
+          className="flex flex-wrap items-center gap-2"
+        >
+          {availableContexts.map((option) => {
+            const isActive = selectedContext === option;
+            const count =
+              option === "Todos"
+                ? sessions.length
+                : sessions.filter((s) => s.contexto === option).length;
 
-          return (
-            <button
-              key={option}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => setSelectedContext(option)}
-              className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors ${
-                isActive
-                  ? "bg-[#070B14] text-white"
-                  : "bg-bg-surface text-text-secondary border border-border-line hover:text-text-primary hover:border-border-strong"
-              }`}
-            >
-              <span>{option}</span>
-              <span
-                className={`font-mono tabular-nums text-[10px] ${
-                  isActive ? "text-white/65" : "text-text-muted"
+            return (
+              <button
+                key={option}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setSelectedContext(option)}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors ${
+                  isActive
+                    ? "bg-text-primary text-white"
+                    : "bg-bg-surface text-text-secondary border border-neutral-200 hover:text-text-primary hover:border-border-strong"
                 }`}
               >
-                {count}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+                <span>{option}</span>
+                <span
+                  className={`font-mono tabular-nums text-[10px] ${
+                    isActive ? "text-white/70" : "text-text-muted"
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
 
-      {/* Archivo de tarjetas oscuras de telemetría */}
+      {/* Tarjetas de sesión en estética editorial clara */}
       <div className="grid grid-cols-1 gap-5">
         {filteredSessions.map((session) => {
-          const isAmber = session.accent === "amber";
-          const accentHex = isAmber ? "#F59E0B" : "#38BDF8";
-          const glowColor = isAmber
-            ? "rgba(245, 158, 11, 0.55)"
-            : "rgba(56, 189, 248, 0.55)";
           const isCollapsed = Boolean(collapsedIds[session.id]);
 
           return (
             <article
               key={session.id}
-              className="relative overflow-hidden rounded-2xl bg-[#070B14] border border-white/10 p-5 sm:p-7 shadow-lg shadow-black/10 text-white space-y-5"
+              className="rounded-2xl bg-bg-surface border border-neutral-200 p-5 sm:p-7 space-y-5"
             >
-              {/* Halo atmosférico sutil */}
-              <div
-                className="pointer-events-none absolute -top-20 -right-12 h-44 w-56 rounded-full blur-3xl opacity-15"
-                style={{ backgroundColor: accentHex }}
-                aria-hidden="true"
-              />
-
-              {/* Etiqueta superior técnica + fecha/etapa */}
-              <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-white/10">
+              {/* Cabecera técnica sutil */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-neutral-200">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] border"
-                    style={{
-                      color: accentHex,
-                      borderColor: isAmber
-                        ? "rgba(245, 158, 11, 0.35)"
-                        : "rgba(56, 189, 248, 0.35)",
-                      backgroundColor: isAmber
-                        ? "rgba(245, 158, 11, 0.1)"
-                        : "rgba(56, 189, 248, 0.1)",
-                    }}
-                  >
-                    <span
-                      className="h-1.5 w-1.5 rounded-full"
-                      style={{
-                        backgroundColor: accentHex,
-                        boxShadow: `0 0 6px ${glowColor}`,
-                      }}
-                    />
+                  <span className="inline-flex items-center rounded-full bg-bg-base border border-neutral-200 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-track-blue">
                     {session.contexto}
                   </span>
-
-                  <span className="font-mono text-[11px] text-white/75">
+                  <span className="font-mono text-xs text-text-secondary">
                     {session.referenciaCarrera}
                   </span>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
                   {session.parcialesReservados ? (
-                    <span className="rounded-full bg-[#F59E0B]/15 border border-[#F59E0B]/30 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.06em] text-[#F59E0B]">
+                    <span className="rounded-full bg-chrono-yellow/25 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-text-primary">
                       Parciales reservados
                     </span>
                   ) : null}
-                  <span className="font-mono tabular-nums text-[11px] text-white/45">
+                  <span className="font-mono tabular-nums text-xs text-text-muted">
                     {session.fechaOEtapa}
                   </span>
                 </div>
               </div>
 
-              {/* Titular editorial + métricas resumen */}
-              <div className="relative z-10 space-y-4">
-                <h2 className="font-display text-2xl sm:text-3xl font-extrabold uppercase tracking-[0.01em] leading-[0.98] text-white">
+              {/* Titular editorial + métricas sin truncar en móvil (2 cols / flex-wrap) */}
+              <div className="space-y-4">
+                <h2 className="font-display text-2xl sm:text-3xl font-extrabold uppercase tracking-[0.01em] leading-[0.98] text-text-primary">
                   {session.titulo}
                 </h2>
 
-                <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                  {session.metricasResumen.map((metric) => (
-                    <div
-                      key={metric.etiqueta}
-                      className="rounded-xl bg-[#0B1220] border border-white/10 px-3 py-2.5"
-                    >
-                      <span className="block font-mono text-[10px] uppercase tracking-[0.06em] text-white/45 truncate">
-                        {metric.etiqueta}
-                      </span>
-                      <span className="mt-0.5 block font-mono tabular-nums text-xs sm:text-sm font-semibold text-white">
-                        {metric.valor}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Bloques estructurados de la sesión (desplegables) */}
-              <div className="relative z-10 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-white/45">
-                    Estructura de la sesión
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => toggleBlocks(session.id)}
-                    aria-expanded={!isCollapsed}
-                    className="font-mono text-[11px] text-white/65 hover:text-white transition-colors"
-                  >
-                    {isCollapsed ? "Mostrar bloques +" : "Ocultar bloques −"}
-                  </button>
-                </div>
-
-                {!isCollapsed ? (
-                  <div
-                    className="rounded-xl bg-[#0B1220]/90 border border-white/10 divide-y divide-white/10 overflow-hidden"
-                    style={{ borderLeft: `2px solid ${accentHex}` }}
-                  >
-                    {session.bloques.map((bloque) => (
+                {session.metricasResumen.length > 0 ? (
+                  <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5">
+                    {session.metricasResumen.map((metric) => (
                       <div
-                        key={bloque.etiqueta}
-                        className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 px-3.5 py-2.5"
+                        key={metric.etiqueta}
+                        className="rounded-xl bg-bg-base border border-neutral-200 px-3.5 py-2.5 sm:min-w-[140px]"
                       >
-                        <span className="text-xs font-medium text-white/60">
-                          {bloque.etiqueta}
+                        <span className="block font-mono text-[10px] uppercase tracking-[0.06em] text-text-muted">
+                          {metric.etiqueta}
                         </span>
-                        <span className="font-mono tabular-nums text-xs sm:text-[13px] font-medium text-white/95 sm:text-right">
-                          {bloque.prescripcion}
+                        <span className="mt-0.5 block font-mono tabular-nums text-sm font-semibold text-text-primary">
+                          {metric.valor}
                         </span>
                       </div>
                     ))}
@@ -200,8 +135,45 @@ export function EntrenosClient({ sessions }: EntrenosClientProps) {
                 ) : null}
               </div>
 
+              {/* Bloques estructurados desplegables */}
+              {session.bloques.length > 0 ? (
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-text-muted">
+                      Estructura de la sesión
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => toggleBlocks(session.id)}
+                      aria-expanded={!isCollapsed}
+                      className="font-mono text-xs text-text-secondary hover:text-text-primary transition-colors"
+                    >
+                      {isCollapsed ? "Mostrar bloques +" : "Ocultar bloques −"}
+                    </button>
+                  </div>
+
+                  {!isCollapsed ? (
+                    <div className="rounded-xl bg-bg-base/75 border border-neutral-200 border-l-2 border-l-track-blue divide-y divide-neutral-200 overflow-hidden">
+                      {session.bloques.map((bloque) => (
+                        <div
+                          key={bloque.etiqueta}
+                          className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 px-4 py-2.5"
+                        >
+                          <span className="text-xs font-medium text-text-secondary">
+                            {bloque.etiqueta}
+                          </span>
+                          <span className="font-mono tabular-nums text-xs sm:text-[13px] font-semibold text-text-primary sm:text-right">
+                            {bloque.detalle}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+
               {/* Nota divulgativa al pie */}
-              <p className="relative z-10 pt-4 border-t border-white/10 text-xs sm:text-sm leading-relaxed text-white/75">
+              <p className="pt-4 border-t border-neutral-200 text-sm leading-relaxed text-text-secondary">
                 {session.objetivo}
               </p>
             </article>
