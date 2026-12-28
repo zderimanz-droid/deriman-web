@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 
 const NAV_ITEMS = [
   { href: "/", label: "Inicio", icon: "home" },
-  { href: "/simulador", label: "Pista 3D", icon: "track" },
+  { href: "/ritmos", label: "Ritmos", icon: "pace" },
   { href: "/resultados", label: "Resultados", icon: "results" },
   { href: "/entrenos", label: "Entrenos", icon: "workouts" },
 ] as const;
@@ -34,7 +34,7 @@ function NavIcon({ name, active }: { name: NavIconName; active: boolean }) {
     );
   }
 
-  if (name === "track") {
+  if (name === "pace") {
     return (
       <svg
         width="20"
@@ -47,8 +47,10 @@ function NavIcon({ name, active }: { name: NavIconName; active: boolean }) {
         strokeLinejoin="round"
         aria-hidden="true"
       >
-        <rect x="2.5" y="6" width="19" height="12" rx="6" />
-        <rect x="6" y="9.2" width="12" height="5.6" rx="2.8" />
+        <path d="M4.5 16.5a8 8 0 1 1 15 0" />
+        <path d="M12 14l4-4" />
+        <circle cx="12" cy="14" r="1.4" fill={stroke} stroke="none" />
+        <path d="M7 18.5h10" />
       </svg>
     );
   }

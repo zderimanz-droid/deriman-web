@@ -108,10 +108,10 @@ export default function EntrenosPage() {
 
             <div className="pt-1">
               <Link
-                href="/simulador"
+                href="/ritmos"
                 className="inline-flex items-center justify-center rounded-full bg-track-blue px-5 py-2.5 text-sm font-medium text-white hover:opacity-90 transition-opacity"
               >
-                Mientras tanto, prueba la Pista 3D →
+                Mientras tanto, explora tus ritmos →
               </Link>
             </div>
           </div>

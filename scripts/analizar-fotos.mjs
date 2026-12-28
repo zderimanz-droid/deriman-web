@@ -157,7 +157,7 @@ function loadAndValidateEnvLocal() {
   const model =
     parsed.GEMINI_MODEL?.trim() ||
     process.env.GEMINI_MODEL?.trim() ||
-    "gemini-2.5-flash";
+    "gemini-flash-latest";
 
   return { apiKey, model };
 }
@@ -347,6 +347,19 @@ async function callGeminiVision({
       );
       await sleep(waitMs);
       continue;
+    }
+
+    if (
+      res.status === 400 ||
+      res.status === 401 ||
+      res.status === 403 ||
+      res.status === 404
+    ) {
+      const errText = redactSecret(await res.text(), apiKey);
+      const fatalErr = new Error(`Gemini API HTTP ${res.status}: ${errText}`);
+      fatalErr.code = "FATAL_API_ERROR";
+      fatalErr.status = res.status;
+      throw fatalErr;
     }
 
     if (!res.ok) {
@@ -774,6 +787,37 @@ async function main() {
         await sleep(API_DELAY_MS);
       }
     } catch (error) {
+      if (error && error.code === "FATAL_API_ERROR") {
+        hitRateCap = true;
+        remainingUnprocessed = files
+          .slice(i)
+          .filter((f) => !isCachedAndReady(f)).length;
+        // Conserva los items ya cacheados restantes para no perder progreso
+        for (let j = i; j < files.length; j++) {
+          const laterFile = files[j];
+          const laterPrev = existingByHash.get(laterFile.sourceHash);
+          if (isCachedAndReady(laterFile) && laterPrev) {
+            evaluated.push({
+              file: laterFile,
+              item: laterPrev,
+              alreadyExported: true,
+            });
+            reusedCount++;
+          }
+        }
+        const safeMsg = redactSecret(
+          error instanceof Error ? error.message : String(error),
+          apiKey,
+        );
+        console.error(
+          `\n🛑 Error fatal de API (HTTP ${error.status}): deteniendo el lote de inmediato para no consumir llamadas en bucle.`,
+        );
+        console.error(`   Detalle: ${safeMsg}`);
+        console.error(
+          `   Guardando progreso acumulado (${remainingUnprocessed} foto(s) pendiente(s))...`,
+        );
+        break;
+      }
       if (error && error.code === "MAX_API_CALLS_REACHED") {
         hitRateCap = true;
         remainingUnprocessed = files

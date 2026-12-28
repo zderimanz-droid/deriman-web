@@ -4,7 +4,7 @@ import { EditorialGallery } from "@/components/EditorialGallery";
 import {
   athleteData,
   formatPacePerKm,
-  getSimulatorModeForResult,
+  getRitmosEventForResult,
 } from "@/lib/athlete";
 import { getResultsGalleryPhotos } from "@/lib/media";
 import type { RaceResult } from "@/types/athlete";
@@ -77,7 +77,7 @@ export default function ResultadosPage() {
                     Sede y detalle
                   </th>
                   <th scope="col" className="py-3.5 px-5 text-right">
-                    Pista
+                    Ritmos
                   </th>
                 </tr>
               </thead>
@@ -119,10 +119,10 @@ export default function ResultadosPage() {
                       <td className="py-4 px-5 text-right">
                         {result.featuredOnHome ? (
                           <Link
-                            href={`/simulador?prueba=${getSimulatorModeForResult(result.id)}`}
+                            href={`/ritmos?prueba=${getRitmosEventForResult(result.id)}`}
                             className="text-xs font-medium text-track-blue hover:underline"
                           >
-                            Ver 3D →
+                            Ver ritmo →
                           </Link>
                         ) : (
                           <span className="text-xs text-text-muted">—</span>
@@ -186,7 +186,7 @@ export default function ResultadosPage() {
             </span>
           </summary>
           <p className="mt-3 pt-3 border-t border-border-line text-sm leading-relaxed text-text-secondary">
-            Esta web y el simulador 3D de pistas los diseño y programo yo mismo
+            Esta web y el traductor de ritmos los diseño y programo yo mismo
             mientras estudio Ingeniería Informática, compaginando el código con
             los entrenamientos diarios en Valencia.
           </p>

@@ -7,7 +7,7 @@ import {
   formatPacePerKm,
   formatSpeedKmh,
   formatSplitSeconds,
-  getSimulatorModeForResult,
+  getRitmosEventForResult,
 } from "@/lib/athlete";
 import type { RaceResult } from "@/types/athlete";
 import type { MediaItem } from "@/types/media";
@@ -42,7 +42,7 @@ export function InteractiveMarks({
         const splitLap = formatSplitSeconds(
           timeSeconds / (distanceMeters / lapLength),
         );
-        const mode = getSimulatorModeForResult(mark.id);
+        const mode = getRitmosEventForResult(mark.id);
         const photo = markPhotos[mark.id];
 
         return (
@@ -181,10 +181,10 @@ export function InteractiveMarks({
                   ) : null}
 
                   <Link
-                    href={`/simulador?prueba=${mode}`}
+                    href={`/ritmos?prueba=${mode}`}
                     className="inline-flex w-full items-center justify-center rounded-xl bg-bg-base border border-border-line px-4 py-2.5 text-xs font-semibold text-text-primary hover:border-track-blue hover:text-track-blue transition-colors"
                   >
-                    Ver esta prueba en la Pista 3D →
+                    Ver esta prueba en Ritmos →
                   </Link>
                 </div>
               </div>

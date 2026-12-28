@@ -13,7 +13,7 @@ export default function HomePage() {
 
   return (
     <main className="mx-auto max-w-5xl px-4 sm:px-6 pt-10 sm:pt-16 pb-10 space-y-12 sm:space-y-16">
-      {/* HERO MINIMALISTA (con fotografía editorial solo si existe en media.json) */}
+      {/* HERO MINIMALISTA */}
       <section
         className={
           heroPhoto
@@ -36,6 +36,20 @@ export default function HomePage() {
             comparto mis marcas oficiales y cómo se sienten estos ritmos sobre
             la pista.
           </p>
+
+          {/* Acceso directo discreto visible sin scroll en móvil */}
+          <div className="pt-1">
+            <Link
+              href="/ritmos"
+              className="inline-flex items-center gap-2 rounded-full bg-bg-surface border border-border-line px-4 py-2 text-xs sm:text-sm font-medium text-text-primary hover:border-track-blue hover:text-track-blue transition-colors"
+            >
+              <span
+                className="h-2 w-2 rounded-full bg-track-blue shrink-0"
+                aria-hidden="true"
+              />
+              <span>¿A cuánto va la pista? Tradúcelo a tu ritmo →</span>
+            </Link>
+          </div>
         </div>
 
         {heroPhoto ? (
@@ -62,10 +76,10 @@ export default function HomePage() {
         ) : null}
       </section>
 
-      {/* TARJETA PROTAGONISTA -> PISTA 3D */}
-      <section aria-label="Acceso a la Pista 3D interactiva">
+      {/* TARJETA PROTAGONISTA -> TRADUCTOR DE RITMOS */}
+      <section aria-label="Acceso al traductor de ritmos">
         <Link
-          href="/simulador"
+          href="/ritmos"
           className="group block rounded-2xl bg-bg-surface border border-border-line p-6 sm:p-9 hover:border-track-blue transition-colors"
         >
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
@@ -75,54 +89,35 @@ export default function HomePage() {
                   className="h-2 w-2 rounded-full bg-track-blue"
                   aria-hidden="true"
                 />
-                Pista 3D Interactiva
+                Traductor de Ritmos
               </span>
 
               <h2 className="font-display text-3xl sm:text-4xl font-extrabold uppercase tracking-[0.01em] leading-tight text-text-primary">
-                Elige pista de 200 m o 400 m y compara tu ritmo con mis marcas
+                ¿A qué velocidad corres tú... y a cuánto va la pista?
               </h2>
 
               <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
-                Mete tu tiempo en 5K o 10K, cambia entre pista cubierta con
-                peralte o 400 m con obstáculos y guarda tu comparativa para
-                Stories.
+                Traduce tu ritmo a referencias cotidianas de la calle, observa
+                100 metros en tiempo real y descarga tu tarjeta para Stories.
               </p>
             </div>
 
             <div className="flex flex-col sm:flex-row md:flex-col items-start sm:items-center md:items-end gap-4 shrink-0">
-              <div className="rounded-xl bg-bg-base px-4 py-3 border border-border-line">
-                <svg
-                  width="124"
-                  height="56"
-                  viewBox="0 0 124 56"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <rect
-                    x="4"
-                    y="4"
-                    width="116"
-                    height="48"
-                    rx="24"
-                    stroke="#1E5EFF"
-                    strokeWidth="2.5"
-                  />
-                  <rect
-                    x="13"
-                    y="13"
-                    width="98"
-                    height="30"
-                    rx="15"
-                    stroke="#D3D3CB"
-                    strokeWidth="1.25"
-                  />
-                  <circle cx="88" cy="8.5" r="3.5" fill="#F5C518" />
-                  <circle cx="52" cy="47.5" r="3.5" fill="#0B0D10" />
-                </svg>
+              <div className="rounded-xl bg-bg-base px-4 py-3 border border-border-line w-36 space-y-2">
+                <div className="flex items-center justify-between font-mono text-[10px] text-text-muted">
+                  <span>5</span>
+                  <span>20</span>
+                  <span>25 km/h</span>
+                </div>
+                <div className="relative h-2 rounded-full bg-bg-subtle">
+                  <span className="absolute left-[35%] top-1/2 -translate-y-1/2 h-3 w-3 rounded-full bg-track-blue border border-white" />
+                  <span className="absolute left-[82%] top-1/2 -translate-y-1/2 h-2.5 w-2.5 rounded-full bg-[#D99B00] border border-white" />
+                  <span className="absolute left-[96%] top-1/2 -translate-y-1/2 h-2.5 w-2.5 rounded-full bg-text-primary border border-white" />
+                </div>
               </div>
 
               <span className="inline-flex items-center justify-center rounded-full bg-track-blue px-5 py-2.5 text-sm font-medium text-white group-hover:opacity-90 transition-opacity">
-                Abrir Pista 3D →
+                Abrir Ritmos →
               </span>
             </div>
           </div>

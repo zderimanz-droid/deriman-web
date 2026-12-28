@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { Barlow_Condensed, Inter, JetBrains_Mono } from "next/font/google";
 import { Footer } from "@/components/Footer";
@@ -36,7 +37,7 @@ export const metadata: Metadata = {
     template: "%s · Deriman Santos Santana",
   },
   description:
-    "Web oficial de Deriman Santos Santana, atleta sub-23 español de 3000 m obstáculos (Las Palmas de Gran Canaria / Valencia, club Tenerife CajaCanarias). Pista 3D interactiva, marcas oficiales, entrenos y media kit.",
+    "Web oficial de Deriman Santos Santana, atleta sub-23 español de 3000 m obstáculos (Las Palmas de Gran Canaria / Valencia, club Tenerife CajaCanarias). Traductor de ritmos, marcas oficiales, entrenos y media kit.",
   keywords: [
     "Deriman Santos Santana",
     "3000 m obstáculos",
@@ -53,14 +54,14 @@ export const metadata: Metadata = {
     locale: "es_ES",
     title: "Deriman Santos Santana · Atleta sub-23 de 3000 m obstáculos",
     description:
-      "Pista 3D interactiva de 200 m y 400 m, marcas oficiales (8:22.07 · 8:58 · 14:58), resultados y media kit.",
+      "Traductor editorial de ritmos, marcas oficiales (8:22.07 · 8:58 · 14:58), resultados y media kit.",
     siteName: "Deriman Santos Santana",
   },
   twitter: {
     card: "summary",
     title: "Deriman Santos Santana · 3000 m obstáculos",
     description:
-      "Atleta sub-23 español de 3000 m obstáculos · Tenerife CajaCanarias. Pista 3D interactiva, marcas y media kit.",
+      "Atleta sub-23 español de 3000 m obstáculos · Tenerife CajaCanarias. Traductor de ritmos, marcas y media kit.",
   },
 };
 
@@ -74,6 +75,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Navbar />
         <div className="flex-1">{children}</div>
         <Footer />
+        <Analytics />
       </body>
     </html>
   );
