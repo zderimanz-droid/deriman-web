@@ -10,6 +10,7 @@ const RAW_DIR = path.join(ROOT, "fotos-bruto");
 const OUTPUT_MEDIA_DIR = path.join(ROOT, "public", "recursos", "media");
 const CATALOG_PATH = path.join(ROOT, "src", "data", "media.json");
 const ENV_LOCAL_PATH = path.join(ROOT, ".env.local");
+const GITIGNORE_PATH = path.join(ROOT, ".gitignore");
 
 const SUPPORTED_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp"]);
 const HEIC_EXTS = new Set([".heic", ".heif"]);
@@ -24,20 +25,109 @@ const VALID_CATEGORIES = new Set([
   "otro",
 ]);
 
+const DEFAULT_MAX_API_CALLS = 80;
 const API_DELAY_MS = 1500;
 const MIN_QUALITY_EXPORT = 6;
 const MAX_RETRY_429 = 3;
-const FORCE_REANALYZE = process.argv.includes("--force");
+
+function parseCliArgs(argv) {
+  let dryRun = false;
+  let force = false;
+  let maxCalls = DEFAULT_MAX_API_CALLS;
+
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === "--dry-run") {
+      dryRun = true;
+    } else if (arg === "--force") {
+      force = true;
+    } else if (arg === "--max") {
+      const next = argv[i + 1];
+      if (!next || !/^\d+$/.test(next) || Number(next) <= 0) {
+        throw new Error(
+          'Valor inválido para --max. Usa un entero positivo (ejemplo: --max 80).',
+        );
+      }
+      maxCalls = Number(next);
+      i++;
+    } else if (arg.startsWith("--max=")) {
+      const rawVal = arg.slice(6);
+      if (!/^\d+$/.test(rawVal) || Number(rawVal) <= 0) {
+        throw new Error(
+          'Valor inválido para --max. Usa un entero positivo (ejemplo: --max=80).',
+        );
+      }
+      maxCalls = Number(rawVal);
+    }
+  }
+
+  return { dryRun, force, maxCalls };
+}
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /**
- * Parsea .env.local directamente sin dependencias externas.
+ * Elimina cualquier rastro de la clave API antes de imprimir logs o errores.
  */
-function loadEnvLocal() {
-  if (!fs.existsSync(ENV_LOCAL_PATH)) return;
+function redactSecret(text, secret) {
+  let safe = String(text ?? "");
+  if (secret && secret.length > 0) {
+    safe = safe.split(secret).join("[REDACTED]");
+  }
+  safe = safe.replace(/(key=)[^&\s"']+/gi, "$1[REDACTED]");
+  safe = safe.replace(/(AIza[0-9A-Za-z_-]{10,})/g, "[REDACTED]");
+  return safe;
+}
+
+/**
+ * Verifica que .gitignore ignore explícitamente .env.local (o .env*).
+ */
+function assertEnvLocalIgnoredByGit() {
+  if (!fs.existsSync(GITIGNORE_PATH)) {
+    console.error(
+      "❌ Seguridad: no existe .gitignore en la raíz del proyecto. Abortando para proteger tus claves.",
+    );
+    process.exit(1);
+  }
+
+  const lines = fs
+    .readFileSync(GITIGNORE_PATH, "utf8")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0 && !line.startsWith("#"));
+
+  const ignoresEnvLocal = lines.some((pattern) => {
+    const cleaned = pattern.replace(/^\//, "");
+    return (
+      cleaned === ".env.local" ||
+      cleaned === ".env*" ||
+      cleaned === ".env.*" ||
+      cleaned === "*.local"
+    );
+  });
+
+  if (!ignoresEnvLocal) {
+    console.error(
+      "❌ Seguridad: .env.local no figura en .gitignore. Añade .env.local (o .env*) a .gitignore antes de ejecutar este script.",
+    );
+    process.exit(1);
+  }
+}
+
+/**
+ * Parsea .env.local directamente sin dependencias externas y exige GEMINI_API_KEY en .env.local.
+ */
+function loadAndValidateEnvLocal() {
+  if (!fs.existsSync(ENV_LOCAL_PATH)) {
+    console.error(
+      "❌ Falta el archivo .env.local en la raíz del proyecto. Crea .env.local con GEMINI_API_KEY antes de continuar.",
+    );
+    process.exit(1);
+  }
+
+  const parsed = {};
   const content = fs.readFileSync(ENV_LOCAL_PATH, "utf8");
   for (const rawLine of content.split(/\r?\n/)) {
     const line = rawLine.trim();
@@ -53,10 +143,23 @@ function loadEnvLocal() {
     ) {
       value = value.slice(1, -1);
     }
-    if (!(key in process.env)) {
-      process.env[key] = value;
-    }
+    parsed[key] = value;
   }
+
+  const apiKey = parsed.GEMINI_API_KEY?.trim() ?? "";
+  if (!apiKey) {
+    console.error(
+      "❌ Falta GEMINI_API_KEY en .env.local. Añade tu clave en .env.local y vuelve a ejecutar el comando.",
+    );
+    process.exit(1);
+  }
+
+  const model =
+    parsed.GEMINI_MODEL?.trim() ||
+    process.env.GEMINI_MODEL?.trim() ||
+    "gemini-2.5-flash";
+
+  return { apiKey, model };
 }
 
 function normalizeText(value) {
@@ -168,23 +271,25 @@ async function callGeminiVision({
   jpegBase64,
   folder,
   fileName,
+  budget,
 }) {
+  // Usa la cabecera x-goog-api-key para que la clave nunca aparezca en URLs ni trazas
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model,
-  )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  )}:generateContent`;
 
   const prompt = [
     "Eres un editor gráfico deportivo para la web oficial de Deriman Santos Santana (atleta español sub-23 de 3000 m obstáculos, club Tenerife CajaCanarias).",
     `Contexto real de la carpeta donde el atleta guardó esta foto: "${folder}" (archivo: "${fileName}").`,
     "Analiza la imagen con criterio editorial sobrio (estilo On Running / Nike) y responde EXCLUSIVAMENTE con un JSON válido con estas claves exactas:",
-    '{',
+    "{",
     '  "category": "pista_azul" | "obstaculos" | "fondo_pista" | "campeonato" | "cross_ruta" | "retrato" | "equipo" | "otro",',
     '  "qualityScore": número entero del 1 al 10 evaluando nitidez real, luz, foco y encuadre deportivo (sé exigente: 8-10 solo fotos nítidas y bien compuestas; <=5 fotos borrosas, movidas o mal encuadradas),',
     '  "isMainSubject": booleano indicando si el atleta protagonista destaca con claridad en la escena,',
     '  "focalPoint": posición CSS object-position en porcentajes "X% Y%" (ej. "50% 25%") para no cortar la cabeza ni la acción principal en recortes,',
     '  "alt": descripción sobria y precisa en español de lo que se ve (máx 110 caracteres),',
     '  "caption": pie de foto breve y editorial en español (máx 65 caracteres).',
-    '}',
+    "}",
     "REGLAS ESTRICTAS: Nunca inventes marcas, tiempos, posiciones ni fechas que no aparezcan en el nombre de la carpeta. Nada de exageraciones ni tono publicitario.",
   ].join("\n");
 
@@ -209,15 +314,26 @@ async function callGeminiVision({
   };
 
   for (let attempt = 0; attempt <= MAX_RETRY_429; attempt++) {
+    if (budget.used >= budget.max) {
+      const limitErr = new Error("MAX_API_CALLS_REACHED");
+      limitErr.code = "MAX_API_CALLS_REACHED";
+      throw limitErr;
+    }
+
+    budget.used += 1;
+
     const res = await fetch(endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
       body: JSON.stringify(body),
     });
 
     if (res.status === 429 || res.status === 503) {
-      if (attempt === MAX_RETRY_429) {
-        const errText = await res.text();
+      if (attempt === MAX_RETRY_429 || budget.used >= budget.max) {
+        const errText = redactSecret(await res.text(), apiKey);
         throw new Error(`HTTP ${res.status} tras reintentos: ${errText}`);
       }
       const retryAfterHeader = res.headers.get("retry-after");
@@ -234,7 +350,7 @@ async function callGeminiVision({
     }
 
     if (!res.ok) {
-      const errText = await res.text();
+      const errText = redactSecret(await res.text(), apiKey);
       throw new Error(`Gemini API HTTP ${res.status}: ${errText}`);
     }
 
@@ -322,7 +438,6 @@ function assignSlots(exportedItems, previousSlots, previousById) {
 
   const folderNorm = (item) => normalizeText(item.folder);
 
-  // 1. hero: prioriza pista azul / Anoeta con máxima puntuación y buena composición
   const heroId =
     resolveManualSlot("hero") ??
     pickBest(validItems, (item) => {
@@ -336,7 +451,6 @@ function assignSlots(exportedItems, previousSlots, previousById) {
       return s;
     })?.id;
 
-  // 2. anoeta3000: carpeta Anoeta o pista azul
   const anoeta3000Id =
     resolveManualSlot("anoeta3000") ??
     pickBest(validItems, (item) => {
@@ -350,7 +464,6 @@ function assignSlots(exportedItems, previousSlots, previousById) {
       return s;
     })?.id;
 
-  // 3. obstaculos3000: prioriza vallas/ría o carpetas de liga/jornada
   const obstaculos3000Id =
     resolveManualSlot("obstaculos3000") ??
     pickBest(validItems, (item) => {
@@ -369,7 +482,6 @@ function assignSlots(exportedItems, previousSlots, previousById) {
       return s;
     })?.id;
 
-  // 4. fondo5000: carpeta marca de 5000 o categoría fondo_pista
   const fondo5000Id =
     resolveManualSlot("fondo5000") ??
     pickBest(validItems, (item) => {
@@ -383,7 +495,6 @@ function assignSlots(exportedItems, previousSlots, previousById) {
       return s;
     })?.id;
 
-  // 5. nacionalSub23: carpeta sub-23 / nacional / campeonato
   const nacionalSub23Id =
     resolveManualSlot("nacionalSub23") ??
     pickBest(validItems, (item) => {
@@ -402,7 +513,6 @@ function assignSlots(exportedItems, previousSlots, previousById) {
       return s;
     })?.id;
 
-  // 6. marcasPerfil: mejor foto nítida individual / retrato en acción
   const marcasPerfilId =
     resolveManualSlot("marcasPerfil") ??
     pickBest(validItems, (item) => {
@@ -424,22 +534,19 @@ function assignSlots(exportedItems, previousSlots, previousById) {
       return s;
     })?.id;
 
-  // 7. galeria: top 6-8 variadas sin repetir el hero
   const galleryPool = validItems
     .filter((item) => item.id !== heroId)
-    .sort((a, b) => {
-      const scoreDiff =
+    .sort(
+      (a, b) =>
         b.qualityScore +
         (b.isMainSubject ? 1.5 : 0) -
-        (a.qualityScore + (a.isMainSubject ? 1.5 : 0));
-      return scoreDiff;
-    });
+        (a.qualityScore + (a.isMainSubject ? 1.5 : 0)),
+    );
 
   const galeria = [];
   const usedFolders = new Set();
   const usedIds = new Set();
 
-  // Primera pasada: diversidad por carpeta
   for (const item of galleryPool) {
     if (galeria.length >= 8) break;
     if (!usedFolders.has(item.folder)) {
@@ -448,7 +555,6 @@ function assignSlots(exportedItems, previousSlots, previousById) {
       usedIds.add(item.id);
     }
   }
-  // Segunda pasada: completar hasta 8 con mayor puntuación
   for (const item of galleryPool) {
     if (galeria.length >= 8) break;
     if (!usedIds.has(item.id)) {
@@ -475,7 +581,11 @@ function formatBytes(bytes) {
 }
 
 async function main() {
-  loadEnvLocal();
+  const { dryRun, force, maxCalls } = parseCliArgs(process.argv.slice(2));
+
+  // Comprobaciones estrictas de seguridad antes de procesar nada
+  assertEnvLocalIgnoredByGit();
+  const { apiKey, model } = loadAndValidateEnvLocal();
 
   await fsp.mkdir(RAW_DIR, { recursive: true });
   await fsp.mkdir(OUTPUT_MEDIA_DIR, { recursive: true });
@@ -499,47 +609,77 @@ async function main() {
     existingCatalog.items.map((item) => [item.id, item]),
   );
 
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  const model = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
-
-  const needsAnalysisCount = files.filter((file) => {
-    if (FORCE_REANALYZE) return true;
+  const isCachedAndReady = (file) => {
+    if (force) return false;
     const prev = existingByHash.get(file.sourceHash);
-    if (!prev) return true;
+    if (!prev) return false;
     const diskPath = path.join(ROOT, "public", prev.publicPath.replace(/^\//, ""));
-    return !fs.existsSync(diskPath);
-  }).length;
+    return fs.existsSync(diskPath);
+  };
 
-  if (needsAnalysisCount > 0 && !apiKey) {
-    console.error(
-      "❌ Falta GEMINI_API_KEY en .env.local (necesaria para analizar fotos nuevas con Gemini).",
+  const pendingFiles = files.filter((f) => !isCachedAndReady(f));
+  const cachedFilesCount = files.length - pendingFiles.length;
+
+  // Modo simulación (--dry-run): cero llamadas a Gemini, cero escrituras
+  if (dryRun) {
+    const byFolderCounts = new Map();
+    for (const f of pendingFiles) {
+      byFolderCounts.set(f.folder, (byFolderCounts.get(f.folder) ?? 0) + 1);
+    }
+
+    const willRunNow = Math.min(pendingFiles.length, maxCalls);
+    const remainingAfterLimit = Math.max(0, pendingFiles.length - maxCalls);
+
+    console.log("==========================================");
+    console.log("MODO SIMULACIÓN (--dry-run) — SIN LLAMADAS A GEMINI");
+    console.log("==========================================");
+    console.log(`Modelo configurado   : ${model}`);
+    console.log(`Límite duro (--max)  : ${maxCalls} llamadas API por ejecución`);
+    console.log(`Fotos totales        : ${files.length}`);
+    console.log(`Ya cacheadas (skip)  : ${cachedFilesCount}`);
+    console.log(`Fotos nuevas         : ${pendingFiles.length}`);
+    console.log(
+      `Se analizarían ahora : ${willRunNow}${
+        remainingAfterLimit > 0
+          ? ` (${remainingAfterLimit} quedarían para la siguiente ejecución)`
+          : ""
+      }`,
     );
-    console.error(
-      '   Añade GEMINI_API_KEY="tu_clave" en .env.local y vuelve a ejecutar npm run analizar-fotos.',
-    );
-    process.exit(1);
+
+    if (pendingFiles.length > 0) {
+      console.log("\nDesglose por carpeta:");
+      for (const [folder, count] of byFolderCounts) {
+        console.log(`  • ${folder}: ${count} foto(s)`);
+      }
+    }
+
+    console.log("\nNo se realizó ninguna llamada a la API ni se modificó media.json.");
+    return;
   }
 
   console.log(
-    `📸 Encontradas ${files.length} fotos en fotos-bruto/ (${needsAnalysisCount} por analizar, modelo: ${model}${
-      FORCE_REANALYZE ? ", modo --force" : ""
+    `📸 Encontradas ${files.length} fotos en fotos-bruto/ (${pendingFiles.length} nuevas, ${cachedFilesCount} en caché, modelo: ${model}, límite: ${maxCalls} llamadas${
+      force ? ", --force" : ""
     }).`,
   );
 
   const usedIds = new Set();
+  for (const existing of existingCatalog.items) {
+    usedIds.add(existing.id);
+  }
+
   const evaluated = [];
+  const budget = { used: 0, max: maxCalls };
   let analyzedNow = 0;
   let reusedCount = 0;
+  let hitRateCap = false;
+  let remainingUnprocessed = 0;
 
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
     const prev = existingByHash.get(file.sourceHash);
-    const prevDiskPath = prev
-      ? path.join(ROOT, "public", prev.publicPath.replace(/^\//, ""))
-      : null;
 
-    if (!FORCE_REANALYZE && prev && prevDiskPath && fs.existsSync(prevDiskPath)) {
-      usedIds.add(prev.id);
+    if (isCachedAndReady(file) && prev) {
       evaluated.push({
         file,
         item: prev,
@@ -549,12 +689,34 @@ async function main() {
       continue;
     }
 
-    const id = prev?.id && !usedIds.has(prev.id)
-      ? (usedIds.add(prev.id), prev.id)
-      : buildUniqueId(file.relPath, usedIds);
+    if (budget.used >= budget.max) {
+      hitRateCap = true;
+      remainingUnprocessed = files
+        .slice(i)
+        .filter((f) => !isCachedAndReady(f)).length;
+      // Conserva los items ya cacheados que queden más adelante en la lista
+      for (let j = i; j < files.length; j++) {
+        const laterFile = files[j];
+        const laterPrev = existingByHash.get(laterFile.sourceHash);
+        if (isCachedAndReady(laterFile) && laterPrev) {
+          evaluated.push({
+            file: laterFile,
+            item: laterPrev,
+            alreadyExported: true,
+          });
+          reusedCount++;
+        }
+      }
+      console.warn(
+        `\n🛑 Límite máximo de ${budget.max} llamadas a la API alcanzado. Deteniendo análisis y guardando progreso (${remainingUnprocessed} foto(s) pendiente(s) para la próxima ejecución).`,
+      );
+      break;
+    }
+
+    const id = prev?.id ? prev.id : buildUniqueId(file.relPath, usedIds);
 
     console.log(
-      `🔎 [${i + 1}/${files.length}] Analizando "${file.relPath}" (carpeta: ${file.folder})...`,
+      `🔎 [${budget.used + 1}/${budget.max} API | ${i + 1}/${files.length}] Analizando "${file.relPath}" (carpeta: ${file.folder})...`,
     );
 
     try {
@@ -575,6 +737,7 @@ async function main() {
         jpegBase64: thumbResult.data.toString("base64"),
         folder: file.folder,
         fileName: path.basename(file.relPath),
+        budget,
       });
 
       analyzedNow++;
@@ -607,15 +770,25 @@ async function main() {
         `   ✓ ${ai.category} · calidad ${ai.qualityScore}/10 · foco ${ai.focalPoint} · "${ai.caption}"`,
       );
 
-      if (i < files.length - 1) {
+      if (i < files.length - 1 && budget.used < budget.max) {
         await sleep(API_DELAY_MS);
       }
     } catch (error) {
-      console.error(
-        `   ❌ Error procesando "${file.relPath}": ${
-          error instanceof Error ? error.message : String(error)
-        }`,
+      if (error && error.code === "MAX_API_CALLS_REACHED") {
+        hitRateCap = true;
+        remainingUnprocessed = files
+          .slice(i)
+          .filter((f) => !isCachedAndReady(f)).length;
+        console.warn(
+          `\n🛑 Límite máximo de ${budget.max} llamadas a la API alcanzado. Guardando progreso...`,
+        );
+        break;
+      }
+      const safeMsg = redactSecret(
+        error instanceof Error ? error.message : String(error),
+        apiKey,
       );
+      console.error(`   ❌ Error procesando "${file.relPath}": ${safeMsg}`);
     }
   }
 
@@ -652,7 +825,7 @@ async function main() {
     const outPath = path.join(OUTPUT_MEDIA_DIR, filename);
     activeFilenames.add(filename);
 
-    if (!entry.alreadyExported || !fs.existsSync(outPath) || FORCE_REANALYZE) {
+    if (!entry.alreadyExported || !fs.existsSync(outPath) || force) {
       const info = await sharp(entry.file.fullPath)
         .rotate()
         .resize({
@@ -675,11 +848,13 @@ async function main() {
     finalItems.push(entry.item);
   }
 
-  // Limpia .webp antiguos que ya no formen parte del catálogo
-  const existingOutFiles = await fsp.readdir(OUTPUT_MEDIA_DIR);
-  for (const fname of existingOutFiles) {
-    if (fname.endsWith(".webp") && !activeFilenames.has(fname)) {
-      await fsp.unlink(path.join(OUTPUT_MEDIA_DIR, fname));
+  // Solo limpia .webp huérfanos cuando la ejecución terminó completamente (no si se detuvo por --max)
+  if (!hitRateCap) {
+    const existingOutFiles = await fsp.readdir(OUTPUT_MEDIA_DIR);
+    for (const fname of existingOutFiles) {
+      if (fname.endsWith(".webp") && !activeFilenames.has(fname)) {
+        await fsp.unlink(path.join(OUTPUT_MEDIA_DIR, fname));
+      }
     }
   }
 
@@ -710,8 +885,13 @@ async function main() {
   console.log("RESUMEN DE ANÁLISIS Y OPTIMIZACIÓN");
   console.log("==========================================");
   console.log(
-    `Fotos escaneadas: ${files.length} | Nuevas analizadas: ${analyzedNow} | Reutilizadas: ${reusedCount}`,
+    `Llamadas API usadas: ${budget.used}/${budget.max} | Analizadas: ${analyzedNow} | Reutilizadas: ${reusedCount}`,
   );
+  if (hitRateCap) {
+    console.log(
+      `Pendientes por límite (--max): ${remainingUnprocessed} (vuelve a ejecutar npm run analizar-fotos para continuar)`,
+    );
+  }
   console.log(
     `Exportadas (.webp): ${finalItems.length} | Peso total: ${formatBytes(totalWebpBytes)}`,
   );
@@ -727,10 +907,14 @@ async function main() {
       slots.galeria.length > 0 ? slots.galeria.join(", ") : "—"
     }`,
   );
-  console.log(`\nCatálogo guardado en: src/data/media.json`);
+  console.log("\nCatálogo guardado en: src/data/media.json");
 }
 
 main().catch((err) => {
-  console.error("❌ Error fatal en analizar-fotos:", err);
+  const safeMsg = redactSecret(
+    err instanceof Error ? err.message : String(err),
+    "",
+  );
+  console.error(`❌ Error fatal en analizar-fotos: ${safeMsg}`);
   process.exit(1);
 });
