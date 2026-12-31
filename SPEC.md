@@ -1,101 +1,59 @@
-# SPEC.md — Deriman Santos Santana (Web Oficial V2)
+# SPEC.md — Constitución Global de `deriman-web`
 
-Documento normativo de identidad, tono, dirección visual y arquitectura técnica para el proyecto `deriman-web`. Ninguna implementación ni texto público puede contradecir estas reglas.
-
----
-
-## 1. Identidad del atleta
-
-- **Nombre**: Deriman Santos Santana.
-- **Disciplina principal**: Atleta sub-23 español de 3000 m obstáculos.
-- **Origen y base de entrenamiento**: Natural de Las Palmas de Gran Canaria; residente y entrenando en Valencia.
-- **Club**: Tenerife CajaCanarias.
-- **Reconocimiento oficial**: Deportista canario de alto rendimiento con calificación oficial.
-- **Formación**: Estudiante de Ingeniería Informática.
-- **Contacto y redes**:
-  - Email: `zderimanz@gmail.com`
-  - Instagram y TikTok: `@deriman.snt`
+Documento rector de arquitectura, producto, tono, diseño y disciplina de ingeniería para la web oficial de **Deriman Santos Santana**. Ningún cambio en código, copy o diseño puede contradecir estas reglas.
 
 ---
 
-## 2. Tono, voz, perspectiva y veracidad
+## 1. Identidad, audiencia y propósito
 
-- **Estilo**: Cercano, divulgativo, editorial y con cero ego. Nunca usar frases chulas, de vacile ni de derrota («¿cuánto aguantarías?», «te saca X metros de paliza», etc.).
-- **Voz cercana en singular (`tú / tu / te`) en español natural de Canarias**:
-  - Cuando la web se dirige a una persona navegando en su móvil, usar siempre **singular cercano (`tú / tu / te`)** en español natural de Canarias (por ejemplo: *"Elige tu ritmo"*, *"Toca cualquier marca"*, *"Ver 100 metros a velocidad real"*).
-  - **Prohibido** usar `vosotros`, `os`, `vuestro` o conjugaciones de segunda persona del plural peninsular, y evitar el plural frío (`ustedes / elijan / metan`) en botones, etiquetas o inputs individuales.
-  - En `/colaborar`, mantener un tono profesional cercano dirigido a marcas y equipos.
-- **Perspectiva de atleta (obligatoria — nunca entrenador)**:
-  - Deriman habla siempre desde su experiencia como **atleta en activo**, nunca desde el rol de entrenador.
-  - **Sí puede** compartir sensaciones, datos reales, aprendizajes de competición y lo que a él le funciona en pista y en su día a día (en español de Canarias, tono cercano y sin dar lecciones).
-  - **Nunca** prescribe entrenamientos, ni pauta series, ni calcula planes o ritmos de entrenamiento para el visitante. El simulador es exclusivamente una comparativa visual divulgativa de ritmos de competición y `/entrenos` documenta únicamente sesiones propias de Deriman.
-- **Cero jerga informática en la cara pública**:
-  - No mencionar `datos.json`, `Three.js`, `StarWorkout`, `contrato servidor` ni terminología técnica de programación en textos visibles al visitante (salvo una breve mención humana en el bloque plegable «Sobre el proyecto» en `/resultados`).
-- **Honestidad deportiva estricta**:
-  - **Prohibido** proclamar objetivos futuros como seguros (no escribir *"persiguiendo la mínima"*, *"rumbo a..."* ni asegurar clasificaciones o marcas futuras).
-  - Los próximos eventos sin confirmación oficial se muestran siempre con estado honesto (`Por confirmar` o `En preparación`).
-- **Cero invención**:
-  - **Prohibido** inventar marcas, fechas, sedes, entrenamientos, testimonios, patrocinadores o métricas de redes sociales.
-  - Todo dato mostrado proviene exclusivamente de `src/data/datos.json` o de una fuente externa oficial verificada.
+- **Atleta:** Deriman Santos Santana — atleta sub-23 de **3.000 m obstáculos** y fondo, natural de **Las Palmas de Gran Canaria**, entrenando en **Valencia**, club **Tenerife CajaCanarias**, deportista canario de alto rendimiento con calificación oficial y estudiante de Ingeniería Informática.
+- **Canales:** `@deriman.snt` (Instagram y TikTok) · `zderimanz@gmail.com`.
+- **Audiencia dual:** comunidad de atletismo federado + running popular, concentrada en España y Canarias.
+- **Propósito:** convertir tráfico procedente de Reels, Stories y TikTok en comunidad fiel a través de herramientas divulgativas rápidas sin romper el feed limpio de Instagram, ofreciendo en paralelo una ruta profesional discreta en `/colaborar`.
 
 ---
 
-## 3. Dirección visual — Editorial Deportiva Clara (On Running / Nike)
+## 2. Leyes inquebrantables
 
-Estética deportiva luminosa, limpia, espaciosa y directa, pensada primero para móvil y navegación tipo App.
-
-### Paleta estricta
-- **Fondo principal**: blanco hueso limpio (`#F6F6F3`).
-- **Superficies / tarjetas**: blanco puro (`#FFFFFF`) con esquinas redondeadas limpias (`rounded-2xl`) y bordes muy suaves (`#E6E6E1`).
-- **Texto**:
-  - Principal: negro tinta (`#0B0D10`).
-  - Secundario: gris sobrio (`#5A606B`).
-- **Acentos deportivos (uso contenido)**:
-  - **Azul pista Anoeta (`#1E5EFF`)**: acciones principales, pestaña activa y elementos destacados de interacción.
-  - **Amarillo marcador (`#F5C518` / `#E5B300`)**: uso puntual únicamente para resaltar la MMP (`8:22.07`) y detalles de cronómetro.
-
-### Principios de composición y prohibiciones
-- Mucho espacio en blanco (aire generoso entre bloques y secciones).
-- Prohibidas cajas estilo terminal oscura, degradados morados, brillos neón, muros de texto, placeholders de foto vacíos o jerga de programación en interfaz pública.
-- Tipografía:
-  - **Titulares y cifras grandes**: `Barlow Condensed` (600, 700, 800).
-  - **Cuerpo y lectura**: `Inter` (400, 500, 600).
-  - **Marcas, ritmos, cronómetros y parciales**: `JetBrains Mono` (400, 500, 600) con `tabular-nums`.
+1. **Tono cercano, divulgativo y cero ego:** el visitante es el protagonista. Prohibido sonar fanfarrón, competitivo o burlón hacia quien entra en la web. Deriman habla siempre como atleta en activo, nunca como entrenador (no prescribe entrenamientos ni pauta series a terceros).
+2. **Cero objetivos proclamados en público:** prohibido escribir «a por la mínima», «camino a...», prometer clasificaciones o gamificar metas futuras. Solo hechos verificables y marcas oficiales contrastadas:
+   - `8:22.07` en **3.000 m pista corta** (MMP, 26/12/2026, Velódromo de Anoeta, San Sebastián).
+   - `8:58` en **3.000 m obstáculos** (récord de Canarias; mínima europea sub-20 en su día).
+   - `14:58` en **5.000 m** (aire libre).
+   - `6º` puesto en el **Campeonato de España sub-23 2026**.
+3. **Habla canaria obligatoria en plural:** en todo texto nuevo o revisado dirigido al público o a marcas en plural se usa **«ustedes, les, sus»** y sus conjugaciones correspondientes. **Prohibido «vosotros, os, vuestro/a/os/as»**. En controles e interacciones individuales en móvil se usa singular cercano natural (`tú / tu / te`).
+4. **Prohibido inventar datos:** nunca inventar entrenamientos, series, parciales, marcas, sedes, métricas ni datos biográficos. Prohibido emparejar una marca oficial con una fotografía perteneciente a otra prueba distinta.
+5. **Rendimiento móvil real (Instagram in-app browser en iPhone sobre 4G):** carga casi instantánea, diseño pulgar primero, cero 3D pesado, cero vídeos largos en autoplay, cero popups, cero aspecto de plantilla IA y cero nuevas tarjetas masivas de Liquid Glass.
+6. **Portada actual (V2.8) CONGELADA:** mantener intactos el póster vertical a sangre en móvil, la cabecera flotante transparente con el botón translúcido `Colaborar`, la fila simétrica de 4 botones (`6:00`, `5:00`, `4:15`, `Otro →`) y `Marcas y trayectoria ↓` visible sobre la barra inferior. No rediseñar ni alterar este primer pantallazo salvo orden explícita.
+7. **Estética editorial clara como base:** fondo blanco hueso (`#F6F6F3`), superficies blancas (`#FFFFFF`), bordes finos (`1px`) y tipografía técnica limpia (`Barlow Condensed` + `Inter` + `JetBrains Mono` con `tabular-nums`). El contraste espacial oscuro (`#070B14`) queda reservado únicamente al módulo técnico de telemetría de la recta de 100 m en `/ritmos`; prohibido usar bloques negros sueltos estilo «pegatina» en otras páginas.
+8. **Enfoque comercial híbrido en `/colaborar`:** marco abierto profesional («Colaboraciones y patrocinio») sin tarifas cerradas, con un bloque claro y natural destacando su alcance real en Canarias y el circuito nacional.
+9. **Disciplina de trabajo (Docs-as-Code):** cambios acotados de uno en uno y actualizar siempre la ficha `docs/XX-modulo.md` correspondiente en cada commit futuro.
 
 ---
 
-## 4. Arquitectura V2 (Rutas tipo App)
+## 3. Stack y mapa de rutas activas
 
-### 4.1. Navegación tipo App (`Navbar`)
-- **Barra superior fija y ligera** (una sola fila): `DERIMAN` en tipografía condensada a la izquierda; en escritorio enlaces centrales (`Inicio`, `Ritmos`, `Resultados`, `Entrenos`); a la derecha un botón discreto en píldora para `Colaborar` (`/colaborar`).
-- **Barra inferior flotante en móvil**: fija en la base con fondo translúcido claro (`bg-white/90 backdrop-blur-md`), sombra sutil y safe area inferior (`env(safe-area-inset-bottom)`), con 4 pestañas con icono minimalista y etiqueta corta: `Inicio` (`/`), `Ritmos` (`/ritmos`), `Resultados` (`/resultados`) y `Entrenos` (`/entrenos`).
-
-### 4.2. Portada (`/`)
-- **Hero minimalista**: nombre grande (`DERIMAN SANTOS`), una línea de contexto (`3000 m obstáculos · Sub-23 · Gran Canaria / Valencia · Tenerife CajaCanarias`), una frase breve y humana en primera persona, acceso editorial directo a `/ritmos` visible sin hacer scroll en móvil («¿A cuánto va la pista? Tradúcelo a tu ritmo →») y foto editorial solo si existe en `media.json`.
-- **Marcas interactivas**: las 3 marcas reales (`8:22.07` MMP, `8:58`, `14:58`) en tarjetas limpias; al tocar cualquiera se despliega su desglose (ritmo/km, velocidad media en km/h, paso cada 100 m y por vuelta de 200 m o 400 m) junto a un botón directo para abrir esa prueba en `/ritmos`.
-- **Accesos rápidos limpios** hacia `/resultados` y `/entrenos`.
-
-### 4.3. Traductor Editorial de Ritmos (`/ritmos` + redirección desde `/simulador`)
-- Experiencia 2D ligera 100 % HTML/CSS/SVG sin librerías 3D, diseñada mobile-first y con cero ego: el visitante primero entiende **su propio ritmo** con equivalencias cotidianas positivas y después lo ve situado en la misma escala junto a referencias urbanas, las marcas de Deriman y la élite mundial.
-- **Bloque 1 — Tu ritmo**: botones rápidos (`6:30/km`, `5:30/km`, `5:00/km`, `4:15/km`, `3:45/km`) + deslizador suave (`7:30/km` a `2:45/km`), mostrando al instante km/h, paso por 100 m y equivalencia cotidiana real.
-- **Bloque 2 — Prueba y Regla Urbana (`5` a `25 km/h`)**: selector de 1 prueba a la vez (`3.000 m PC`, `3.000 m Obstáculos`, `5.000 m`) con contexto cotidiano, hitos urbanos (`6 km/h` caminar rápido, `16 km/h` bici urbana, `20 km/h` patinete / tope de cinta) y 3 marcadores diferenciados (**Tú**, **Deriman**, **Élite**) sin solapamientos en móvil.
-- **Bloque 3 — Recta real de 100 metros (1:1)**: 3 carriles rectos horizontales animados con `requestAnimationFrame` a velocidad real 1:1 con cronómetro y tiempos de llegada exactos.
-- **Bloque 4 — Tarjeta editorial 9:16 para Stories**: campo opcional `@usuario`, vista previa en vivo en Canvas (`1080×1920`) con colores 100 % consistentes con la regla y botón «Descargar tarjeta para mi Story».
-
-### 4.4. Resultados (`/resultados`)
-- Hoja oficial clara de marcas verificadas, 6º puesto del Campeonato de España sub-23 2026, bloque de próximos controles (`Enero 2027 · Valencia · Por confirmar`) y galería editorial «En pista» con lightbox cuando existan fotos en `media.json`.
-- Bloque final discreto y plegable («Sobre el proyecto») indicando en 2 líneas que la web y sus herramientas interactivas las desarrolla el propio Deriman como estudiante de Informática.
-
-### 4.5. Entrenos (`/entrenos`)
-- Espacio humano y claro donde se irán publicando entrenamientos clave de cada bloque, manteniendo bloqueados los parciales antes de competir hasta cruzar meta. Preparado para sincronizar con Intervals.icu desde servidor en la siguiente fase (sin exponer GPS ni claves).
-
-### 4.6. Dossier de colaboraciones y patrocinio (`/colaborar` + redirección desde `/marcas`)
-- Estética editorial clara abierta a marcas canarias, nacionales e internacionales con datos reales verificados: calificación oficial de alto rendimiento, marcas con fecha, demografía (90% España, Las Palmas #1, Valencia #2, 18-34), Stories (`835 views / 87 likes`) y Reel de Anoeta (`14.106 views`, `93,9%` no seguidores, `37,5%` skip rate) con fuente y fecha (`Instagram Insights · Dic 2026`), propuesta abierta sin paquetes cerrados y contacto directo `zderimanz@gmail.com`.
+- **Stack:** Next.js `16.5.3` (App Router, Turbopack, `cacheComponents`), React `19.3.1`, TypeScript `5`, Tailwind CSS `4.3.3`, `@vercel/analytics` (`2.0.1`), despliegue en Vercel desde `main`. Pipeline local de fotos en `scripts/analizar-fotos.mjs` (`sharp` + Gemini REST).
+- **Rutas activas:**
+  - `/` — Portada editorial (póster inmersivo + marcas oficiales bajo el pliegue).
+  - `/ritmos` — Traductor editorial de ritmos 2D, recta de 100 m 1:1 y tarjeta 9:16 para Stories.
+  - `/resultados` — Hoja oficial de marcas, próximos controles y galería en pista.
+  - `/entrenos` — Archivo editorial de sesiones clave reales (sin calendario fijo).
+  - `/colaborar` — Dossier profesional de colaboraciones y patrocinio.
+- **Redirecciones permanentes:**
+  - `/simulador` → `/ritmos`
+  - `/marcas` → `/colaborar`
 
 ---
 
-## 5. Convenciones internas de archivos
+## 4. Índice de módulos (`/docs/`)
 
-- `src/types/athlete.ts`: contratos TypeScript del dominio (`AthleteProfile`, `RaceResult`, `UpcomingControl`, `StarWorkout`, `BrandMetrics`, `AthleteSiteData`).
-- `src/data/datos.json`: única fuente local de datos reales verificados.
-- `public/recursos/`: carpeta destinada a recursos fotográficos reales del atleta.
+| Ficha | Módulo | Ruta / Alcance | Estado |
+| --- | --- | --- | --- |
+| [docs/01-portada.md](docs/01-portada.md) | Portada editorial | `/` | **Validado (Congelado V2.8)** |
+| [docs/02-ritmos.md](docs/02-ritmos.md) | Traductor de ritmos | `/ritmos` (+ `/simulador`) | **En revisión** |
+| [docs/03-entrenos.md](docs/03-entrenos.md) | Archivo de entrenos clave | `/entrenos` | **Validado (Vacío deliberado)** |
+| [docs/04-resultados.md](docs/04-resultados.md) | Marcas, controles y galería | `/resultados` | **En revisión** |
+| [docs/05-colaborar.md](docs/05-colaborar.md) | Dossier de colaboraciones | `/colaborar` (+ `/marcas`) | **En revisión** |
+| [docs/06-admin.md](docs/06-admin.md) | Panel privado móvil | `/admin` (futuro) | **Pendiente** |
+| [docs/07-acabado-lanzamiento.md](docs/07-acabado-lanzamiento.md) | Acabado y lanzamiento | Global / SEO / QA | **Pendiente** |
