@@ -10,15 +10,18 @@ import {
 } from "@/lib/athlete";
 import {
   formatKmhLabel,
+  formatPaceSecondsAsKmh,
   getEverydayEquivalence,
   getRitmosEvents,
   kmhToRulerPct,
   PACE_MAX_SECONDS,
   PACE_MIN_SECONDS,
   PACE_QUICK_PRESETS,
+  paceSecondsToKmh,
   parsePruebaQueryParam,
   parseRitmoQueryParam,
   RITMOS_COLORS,
+  TREADMILL_TYPICAL_MAX_KMH,
   URBAN_MILESTONES,
   type UrbanMilestone,
 } from "@/lib/ritmos";
@@ -119,10 +122,13 @@ export function RitmosClient() {
     [events, eventId],
   );
 
-  const userSpeedKmh = 3600 / paceSeconds;
+  const userSpeedKmh = paceSecondsToKmh(paceSeconds);
+  const userKmhDisplay = formatPaceSecondsAsKmh(paceSeconds);
   const user100mSec = paceSeconds / 10;
   const userPaceDisplay = formatSecondsAsPace(paceSeconds);
   const equivalence = getEverydayEquivalence(userSpeedKmh);
+  const exceedsTypicalTreadmill =
+    activeEvent.derimanKmh > TREADMILL_TYPICAL_MAX_KMH;
 
   const max100mTime = Math.max(
     user100mSec,
@@ -266,13 +272,22 @@ export function RitmosClient() {
         className="rounded-2xl bg-bg-surface border border-border-line p-5 sm:p-8 space-y-6"
       >
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <span className="text-xs font-semibold uppercase tracking-[0.08em] text-track-blue">
               1 · Tu ritmo habitual
             </span>
-            <span className="font-mono text-sm font-semibold text-text-primary">
-              {userPaceDisplay}
-            </span>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono tabular-nums text-xs">
+              <span className="font-semibold text-track-blue">
+                Tú: {userPaceDisplay} · {userKmhDisplay}
+              </span>
+              <span className="text-border-strong" aria-hidden="true">
+                |
+              </span>
+              <span className="text-text-secondary">
+                {activeEvent.label}: {activeEvent.derimanPaceDisplay} ·{" "}
+                {formatKmhLabel(activeEvent.derimanKmh)}
+              </span>
+            </div>
           </div>
 
           {/* Botones rápidos */}
@@ -397,11 +412,12 @@ export function RitmosClient() {
                     ) : null}
                   </div>
                   <span
-                    className={`block font-mono text-xs mt-0.5 ${
+                    className={`block font-mono tabular-nums text-xs mt-0.5 ${
                       active ? "text-white/80" : "text-text-secondary"
                     }`}
                   >
-                    Deriman {ev.derimanMarkDisplay} · {ev.derimanPaceDisplay}
+                    {ev.derimanMarkDisplay} · {ev.derimanPaceDisplay} ·{" "}
+                    {formatKmhLabel(ev.derimanKmh)}
                   </span>
                 </button>
               );
@@ -574,6 +590,112 @@ export function RitmosClient() {
             </div>
           </div>
         </div>
+      </section>
+
+      {/* BLOQUE MODO CINTA — EN LA CINTA DEL GIMNASIO (ESTÉTICA EDITORIAL CLARA) */}
+      <section
+        aria-label="Modo cinta de gimnasio"
+        className="rounded-2xl bg-bg-surface border border-neutral-200 p-5 sm:p-7 space-y-5"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="space-y-1">
+            <span className="block font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-track-blue">
+              Modo cinta
+            </span>
+            <h2 className="font-display text-2xl sm:text-3xl font-extrabold uppercase tracking-[0.01em] text-text-primary leading-none">
+              Pruébalo en la cinta del gimnasio
+            </h2>
+          </div>
+
+          <span className="rounded-full bg-bg-base border border-neutral-200 px-3 py-1 font-mono tabular-nums text-[11px] font-medium text-text-secondary">
+            Tope habitual: 20,0 km/h
+          </span>
+        </div>
+
+        {/* Comparativa directa de velocidad en 2 columnas limpias (sin truncar en iPhone) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="rounded-xl bg-bg-base border border-neutral-200 p-4 space-y-1">
+            <span className="block font-mono text-[11px] uppercase tracking-[0.06em] text-text-muted">
+              Tu ritmo elegido
+            </span>
+            <span className="block font-mono tabular-nums text-3xl sm:text-4xl font-bold tracking-tight text-track-blue">
+              {userKmhDisplay}
+            </span>
+            <span className="block font-mono tabular-nums text-xs text-text-secondary">
+              {userPaceDisplay} · velocidad equivalente en cinta
+            </span>
+          </div>
+
+          <div className="rounded-xl bg-bg-base border border-neutral-200 p-4 space-y-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-text-muted">
+                Referencia · {activeEvent.label}
+              </span>
+              {exceedsTypicalTreadmill ? (
+                <span className="rounded-full bg-chrono-yellow/25 px-2 py-0.5 font-mono tabular-nums text-[10px] font-semibold text-text-primary">
+                  &gt; 20,0 km/h
+                </span>
+              ) : (
+                <span className="rounded-full bg-bg-surface border border-neutral-200 px-2 py-0.5 font-mono tabular-nums text-[10px] font-medium text-text-secondary">
+                  En el tope
+                </span>
+              )}
+            </div>
+            <span className="block font-mono tabular-nums text-3xl sm:text-4xl font-bold tracking-tight text-text-primary">
+              {formatKmhLabel(activeEvent.derimanKmh)}
+            </span>
+            <span className="block font-mono tabular-nums text-xs text-text-secondary">
+              {activeEvent.derimanPaceDisplay} · Deriman (
+              {activeEvent.derimanMarkDisplay})
+            </span>
+          </div>
+        </div>
+
+        {/* Detector inteligente de tope de cinta (20,0 km/h) */}
+        <div className="rounded-xl bg-bg-base border border-neutral-200 border-l-2 border-l-chrono-yellow-deep px-4 py-3 text-xs sm:text-sm leading-relaxed text-text-secondary">
+          {exceedsTypicalTreadmill ? (
+            <p>
+              Muchas cintas comerciales de gimnasio tienen el tope en{" "}
+              <strong className="font-mono tabular-nums font-semibold text-text-primary">
+                20,0 km/h (3:00/km)
+              </strong>
+              , así que {activeEvent.label} (
+              <span className="font-mono tabular-nums font-medium text-text-primary">
+                {formatKmhLabel(activeEvent.derimanKmh)}
+              </span>
+              ) ya supera el límite de la mayoría de máquinas. Si les apetece
+              sentir esa velocidad real, pueden tomar{" "}
+              <span className="font-mono tabular-nums font-medium text-text-primary">
+                20,0 km/h
+              </span>{" "}
+              (ritmo de{" "}
+              <span className="font-mono tabular-nums font-medium text-text-primary">
+                14:58
+              </span>{" "}
+              en 5.000 m) en bloques muy cortos de 15–30 s.
+            </p>
+          ) : (
+            <p>
+              <strong className="font-mono tabular-nums font-semibold text-text-primary">
+                20,0 km/h (3:00/km)
+              </strong>{" "}
+              coincide exactamente con el tope habitual de la mayoría de cintas
+              de gimnasio. Sentirlo en bloques muy breves de 15–30 s basta para
+              hacerse una idea real del paso sostenido de 5.000 m (
+              <span className="font-mono tabular-nums font-medium text-text-primary">
+                14:58
+              </span>
+              ).
+            </p>
+          )}
+        </div>
+
+        {/* Aviso de seguridad sobrio y siempre visible (máx. 2 líneas) */}
+        <p className="pt-3 border-t border-neutral-200 text-xs leading-relaxed text-text-muted">
+          Si deciden probarlo en el gimnasio: calienten antes, suban la
+          velocidad poco a poco, empiecen con bloques cortos de 15–30 s y usen
+          siempre la pinza de seguridad.
+        </p>
       </section>
 
       {/* BLOQUE 3 — ESTACIÓN OSCURA DE TELEMETRÍA: RECTA REAL DE 100 M (1:1) */}
@@ -945,11 +1067,13 @@ export function RitmosClient() {
               </p>
               <ul className="space-y-1">
                 <li>
-                  • Tu ritmo ({userPaceDisplay} · {formatKmhLabel(userSpeedKmh)})
-                  y su equivalencia cotidiana.
+                  • Tu ritmo ({userPaceDisplay} · {userKmhDisplay}) y su
+                  equivalencia cotidiana.
                 </li>
                 <li>
-                  • Escala real con Tú, Patinete (20 km/h), Deriman y Élite en{" "}
+                  • Escala real en km/h con Tú, Patinete (20,0 km/h), Deriman (
+                  {activeEvent.derimanPaceDisplay} ·{" "}
+                  {formatKmhLabel(activeEvent.derimanKmh)}) y Élite en{" "}
                   {activeEvent.label}.
                 </li>
                 <li>• Formato vertical 9:16 listo para Instagram Stories.</li>
@@ -980,11 +1104,12 @@ export function RitmosClient() {
               </p>
 
               <p className="text-center text-xs text-text-secondary">
-                Si la subes mencionando a{" "}
+                Si lo pruebas en cinta o en pista y subes la tarjeta a Stories,
+                menciona a{" "}
                 <span className="font-mono font-medium text-text-primary">
                   @deriman.snt
-                </span>
-                , la comparto en mis Stories.
+                </span>{" "}
+                para verlo.
               </p>
             </div>
           </div>

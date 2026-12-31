@@ -286,28 +286,34 @@ export function drawRitmosStoryCard(
     ctx.fillText(uLabel, clampedLeft + pillPadX, barY - 36);
   }
 
-  // Tabla limpia de 4 filas con los 4 valores y colores idénticos a la regla
-  const rowsStartY = barY + 148;
+  // Tabla limpia de 4 filas con min/km y km/h bien diferenciados y sin solapamientos
+  const rowsStartY = barY + 146;
+  const displayUserName =
+    cleanHandle.length > 20 ? `${cleanHandle.slice(0, 19)}…` : cleanHandle || "Tú";
   const rows = [
     {
       color: RITMOS_COLORS.user,
-      name: cleanHandle || "Tú",
-      detail: `${payload.userPaceDisplay} · ${formatDecimalEs(payload.userKmh, 1)} km/h`,
+      name: displayUserName,
+      pace: payload.userPaceDisplay,
+      kmh: `${formatDecimalEs(payload.userKmh, 1)} km/h`,
     },
     {
       color: RITMOS_COLORS.urban,
-      name: "Patinete / tope de cinta",
-      detail: "3:00/km · 20,0 km/h",
+      name: "Tope de cinta / Patinete",
+      pace: "3:00/km",
+      kmh: "20,0 km/h",
     },
     {
       color: RITMOS_COLORS.deriman,
       name: `Deriman (${payload.event.derimanMarkDisplay})`,
-      detail: `${payload.event.derimanPaceDisplay} · ${formatDecimalEs(payload.event.derimanKmh, 1)} km/h`,
+      pace: payload.event.derimanPaceDisplay,
+      kmh: `${formatDecimalEs(payload.event.derimanKmh, 1)} km/h`,
     },
     {
       color: RITMOS_COLORS.elite,
       name: `Élite mundial (${payload.event.eliteMarkDisplay})`,
-      detail: `${payload.event.elitePaceDisplay} · ${formatDecimalEs(payload.event.eliteKmh, 1)} km/h`,
+      pace: payload.event.elitePaceDisplay,
+      kmh: `${formatDecimalEs(payload.event.eliteKmh, 1)} km/h`,
     },
   ];
 
@@ -323,18 +329,34 @@ export function drawRitmosStoryCard(
     ctx.font = '600 28px "Inter", system-ui, sans-serif';
     ctx.fillText(row.name, 176, ry);
 
+    // Derecha: min/km en tinta + km/h secundario nítido
+    ctx.font = '600 25px "JetBrains Mono", monospace';
+    const kmhText = ` · ${row.kmh}`;
+    const kmhWidth = ctx.measureText(kmhText).width;
+    ctx.font = '700 26px "JetBrains Mono", monospace';
+    const paceWidth = ctx.measureText(row.pace).width;
+
+    const rightEdge = width - 132;
+    const paceX = rightEdge - kmhWidth - paceWidth;
+
+    ctx.fillStyle = "#0B0D10";
+    ctx.fillText(row.pace, paceX, ry);
+
+    ctx.font = '600 25px "JetBrains Mono", monospace';
     ctx.fillStyle = "#5A606B";
-    ctx.font = '600 27px "JetBrains Mono", monospace';
-    const dW = ctx.measureText(row.detail).width;
-    ctx.fillText(row.detail, width - 132 - dW, ry);
+    ctx.fillText(kmhText, paceX + paceWidth, ry);
   });
 
-  // Pie discreto y elegante dentro del margen seguro inferior
+  // Pie limpio alineado con @deriman.snt dentro del margen seguro inferior
   ctx.fillStyle = "#5A606B";
   ctx.font = '500 26px "Inter", system-ui, sans-serif';
-  const footerText = "Traductor de ritmos · deriman-web.vercel.app · @deriman.snt";
-  const footerW = ctx.measureText(footerText).width;
-  ctx.fillText(footerText, width / 2 - footerW / 2, footerY);
+  ctx.fillText("Traductor de ritmos · deriman-web.vercel.app", 84, footerY);
+
+  ctx.fillStyle = "#0B0D10";
+  ctx.font = '700 28px "JetBrains Mono", monospace';
+  const handleBrand = "@deriman.snt";
+  const handleBrandW = ctx.measureText(handleBrand).width;
+  ctx.fillText(handleBrand, width - 84 - handleBrandW, footerY);
 }
 
 export function renderRitmosStoryDataUrl(payload: RitmosStoryPayload): string {

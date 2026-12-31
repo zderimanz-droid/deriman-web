@@ -51,7 +51,7 @@ Documento rector de arquitectura, producto, tono, diseño y disciplina de ingeni
 | Ficha | Módulo | Ruta / Alcance | Estado |
 | --- | --- | --- | --- |
 | [docs/01-portada.md](docs/01-portada.md) | Portada editorial | `/` | **Validado (Congelado V2.8)** |
-| [docs/02-ritmos.md](docs/02-ritmos.md) | Traductor de ritmos | `/ritmos` (+ `/simulador`) | **En revisión** |
+| [docs/02-ritmos.md](docs/02-ritmos.md) | Traductor de ritmos | `/ritmos` (+ `/simulador`) | **En revisión (V2.9)** |
 | [docs/03-entrenos.md](docs/03-entrenos.md) | Archivo de entrenos clave | `/entrenos` | **Validado (Vacío deliberado)** |
 | [docs/04-resultados.md](docs/04-resultados.md) | Marcas, controles y galería | `/resultados` | **En revisión** |
 | [docs/05-colaborar.md](docs/05-colaborar.md) | Dossier de colaboraciones | `/colaborar` (+ `/marcas`) | **En revisión** |

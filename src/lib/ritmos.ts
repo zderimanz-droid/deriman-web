@@ -19,6 +19,7 @@ export const RITMOS_COLORS = {
 
 export const RULER_MIN_KMH = 5;
 export const RULER_MAX_KMH = 25;
+export const TREADMILL_TYPICAL_MAX_KMH = 20.0;
 
 export const PACE_MIN_SECONDS = 165; // 2:45/km
 export const PACE_MAX_SECONDS = 450; // 7:30/km
@@ -214,8 +215,16 @@ export function getRitmosEvents(): RitmosEventSpec[] {
   ];
 }
 
+export function paceSecondsToKmh(paceSeconds: number): number {
+  return 3600 / paceSeconds;
+}
+
 export function formatKmhLabel(kmh: number): string {
   return `${formatDecimalEs(kmh, 1)} km/h`;
+}
+
+export function formatPaceSecondsAsKmh(paceSeconds: number): string {
+  return formatKmhLabel(paceSecondsToKmh(paceSeconds));
 }
 
 /**
